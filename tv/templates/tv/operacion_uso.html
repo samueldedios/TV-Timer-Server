@@ -1,0 +1,6 @@
+{% extends "tv/operacion.html" %}{% load tiempos %}
+{% block titulo %}Cuenta {{ f.pk }}{% endblock %}
+{% block content %}<a class="volver" href="{% url 'operacion' %}">Volver a las cuentas</a>
+<h1>Uso de la cuenta {{ f.pk }}</h1><p class="suave">La familia lo permitió hasta el {{ f.soporte_hasta|date:"d/m H:i" }}. Esta visita quedó registrada.</p>
+<ul class="lista">{% for t in tvs %}<li><span><b>{{ t.tv.nombre }}</b><small>{{ t.tv.modelo }}, {{ t.tv.version }}. {{ t.tv.visto|hace }}</small></span><b>{{ t.usado|dura }}</b></li>{% endfor %}</ul>
+<div class="dos"><section><h2>Apps de hoy</h2>{% include "tv/apps.html" %}</section><section><h2>Lo último</h2>{% include "tv/sucesos.html" with contv=True %}</section></div>{% endblock %}

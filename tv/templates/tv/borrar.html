@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block titulo %}Borrar la cuenta{% endblock %}
+{% block content %}<div class="angosto"><h1>Borrar «{{ familia.nombre }}»</h1><p>Se borran tu usuario, los TV y todo su historial. No se puede deshacer. Los TV siguen protegidos con su propio PIN.</p>
+<form method="post" class="formulario">{% csrf_token %}<div class="campo"><label for="nombre">Escribe el nombre de la familia para confirmar</label><input id="nombre" name="nombre" autocomplete="off" required></div>{% if mal %}<p class="mal" role="alert">El nombre no coincide.</p>{% endif %}
+<button class="boton rojo">Borrar todo</button><a class="enlace" href="{% url 'cuenta' %}">Cancelar</a></form></div>{% endblock %}

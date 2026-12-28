@@ -1,0 +1,1 @@
+{% load allauth %}<section class="bloque"><h2>{% slot title %}{% endslot %}</h2>{% slot body %}{% endslot %}{% if slots.actions %}<div class="fila">{% for a in slots.actions %}{{ a }}{% endfor %}</div>{% endif %}</section>

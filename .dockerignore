@@ -1,0 +1,9 @@
+.git
+.github
+docs
+.env*
+copias
+pruebas
+proxmox
+**/__pycache__
+**/.pytest_cache

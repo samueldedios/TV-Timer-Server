@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}Agregar un TV{% endblock %}
+{% block content %}<div class="angosto">
+<h1>Escribe el código que ves en el TV</h1><p class="suave">En el TV abre TV Timer y elige «Vincular con el panel».</p>
+<form method="post" class="formulario">{% csrf_token %}
+<div class="campo"><label for="codigo">Código de 8 letras</label><input id="codigo" class="codigo" name="codigo" value="{{ form.codigo.value|default:'' }}" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus{% if form.codigo.errors %} aria-invalid="true" aria-describedby="mal"{% endif %}></div>
+{% for e in form.codigo.errors %}<p class="mal" id="mal" role="alert">{{ e }}</p>{% endfor %}
+<button class="boton fuerte">Continuar</button></form>
+<p class="nota">También puedes apuntar la cámara del celular al QR del TV y se llena solo.</p>
+</div>{% endblock %}

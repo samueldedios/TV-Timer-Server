@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load tiempos %}
+{% block titulo %}Mis TV{% endblock %}
+{% block content %}
+<div id="vivo" data-refrescar="30">
+<div class="titulo">
+  <div>{% if tvs %}<h1>Hoy, {{ total|dura }} en {{ tvs|length }} TV</h1>{% else %}<h1>Agrega tu primer TV</h1>{% endif %}<p>{{ request.familia.nombre }}</p></div>
+  {% if edita %}<a class="boton fuerte" href="{% url 'agregar' %}">Agregar TV</a>{% endif %}
+</div>
+{% if not tvs %}<p class="nota">En el TV abre TV Timer, elige «Vincular con el panel» y ten a mano el código que muestra.</p>{% else %}
+<div class="tvs">{% for t in tvs %}
+<a class="tv" href="{% url 'detalle' t.tv.pk %}">
+  {% include "tv/tele.html" %}
+  <div class="dato"><h2>{{ t.tv.nombre }}</h2><b>{{ t.usado|dura }}{% if t.limite is not None %} de {{ t.limite|dura }}{% endif %}</b></div>
+  {% if t.limite is not None %}<svg class="via" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="4" class="fondo"/><rect width="{{ t.pct }}" height="4" class="{% if t.pct >= 100 %}fin{% endif %}"/></svg>{% endif %}
+  <span class="suave">{% if t.vivo %}Conectado{% else %}Última conexión {{ t.tv.visto|hace }}{% endif %}</span>
+</a>{% endfor %}</div>
+<div class="dos">
+<section><h2>En qué se fue el tiempo</h2>{% include "tv/apps.html" %}</section>
+<section><h2>Lo último</h2>{% include "tv/sucesos.html" with contv=True %}</section>
+</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Todo el panel. Antes de iniciarlo, ./preparar.sh crea el archivo .env
+name: tv-timer-server
+
+x-comun: &comun
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  logging:
+    driver: json-file
+    options: { max-size: 5m, max-file: "3" }
+
+x-panel: &panel
+  image: tv-timer-server:${VERSION:-1.0.0}
+  build: .
+  tmpfs: [/tmp]
+  pids_limit: 100
+
+services:
+  bd:
+    <<: *comun
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${BD_CLAVE_ADMIN:?Ejecuta ./preparar.sh}
+      CLAVE_DUENO: ${BD_CLAVE_DUENO}
+      CLAVE_APP: ${BD_CLAVE_APP}
+      PGDATA: /var/lib/postgresql/data/pg
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=30, -c, jit=off]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    volumes:
+      - bd:/var/lib/postgresql/data
+      - ./bd/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    tmpfs: [/tmp, /run/postgresql]
+    shm_size: 128m
+    mem_limit: 512m
+    networks: [interna]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, panel]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  # Crea o actualiza las tablas y termina. Es el único que entra como dueño de ellas.
+  migrar:
+    <<: [*comun, *panel]
+    restart: "no"
+    command: [python, manage.py, migrate, --noinput]
+    healthcheck: { disable: true }
+    environment:
+      CLAVE_SECRETA: ${CLAVE_SECRETA}
+      CODIGO_REGISTRO: ${CODIGO_REGISTRO}
+      DIRECCION: ${DIRECCION}
+      HTTPS: ${HTTPS}
+      BD_USUARIO: panel_dueno
+      BD_CLAVE: ${BD_CLAVE_DUENO}
+    depends_on:
+      bd: { condition: service_healthy }
+    networks: [interna]
+
+  panel:
+    <<: [*comun, *panel]
+    mem_limit: 512m
+    environment:
+      CLAVE_SECRETA: ${CLAVE_SECRETA}
+      CODIGO_REGISTRO: ${CODIGO_REGISTRO}
+      REGISTRO: ${REGISTRO:-codigo}
+      MODO: ${MODO}
+      HTTPS: ${HTTPS}
+      DIRECCION: ${DIRECCION}
+      PUERTO_HTTP: ${PUERTO_HTTP:-80}
+      PUERTO_HTTPS: ${PUERTO_HTTPS:-443}
+      ZONA: ${ZONA}
+      BD_CLAVE: ${BD_CLAVE_APP}
+      CORREO_SERVIDOR: ${CORREO_SERVIDOR:-}
+      CORREO_PUERTO: ${CORREO_PUERTO:-587}
+      CORREO_USUARIO: ${CORREO_USUARIO:-}
+      CORREO_CLAVE: ${CORREO_CLAVE:-}
+      CORREO_REMITENTE: ${CORREO_REMITENTE:-}
+    depends_on:
+      bd: { condition: service_healthy }
+      migrar: { condition: service_completed_successfully }
+    networks: [interna, externa]
+
+  web:
+    <<: *comun
+    image: caddy:2-alpine
+    mem_limit: 256m
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      DIRECCION: ${DIRECCION}
+      HTTPS: ${HTTPS}
+      PUERTO_HTTPS: ${PUERTO_HTTPS:-443}
+      PROXY_CONFIABLE: ${PROXY_CONFIABLE:-127.0.0.1/32}
+    ports:
+      - "${PUERTO_HTTP:-80}:80"
+      - "${PUERTO_HTTPS:-443}:443"
+    volumes:
+      - ./web:/etc/caddy:ro
+      - caddy:/data
+    tmpfs: [/config, /tmp]
+    command: [caddy, run, --config, "/etc/caddy/${HTTPS}.caddy", --adapter, caddyfile]
+    depends_on:
+      panel: { condition: service_healthy }
+    networks: [externa]
+
+  # Cada noche: copia cifrada en ./copias y borrado de datos vencidos.
+  copias:
+    <<: *comun
+    build: ./bd
+    image: tv-timer-copias:${VERSION:-1.0.0}
+    user: "${PROPIETARIO:-1000:1000}"
+    environment:
+      PGHOST: bd
+      PGUSER: postgres
+      PGPASSWORD: ${BD_CLAVE_ADMIN}
+      PGDATABASE: panel
+      CLAVE_COPIAS: ${CLAVE_COPIAS}
+      DIAS_USO: ${DIAS_USO:-180}
+      DIAS_COPIAS: ${DIAS_COPIAS:-14}
+      TZ: ${ZONA}
+    volumes:
+      - ./copias:/copias
+    tmpfs: [/tmp]
+    mem_limit: 128m
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+    networks: [interna]
+
+networks:
+  interna: { internal: true }
+  externa: {}
+
+volumes:
+  bd:
+  caddy:

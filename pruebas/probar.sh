@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Inicia el panel en otra carpeta, con otros puertos y datos propios; lo prueba y lo borra.
+# No toca una instalación que ya exista en este equipo.
+set -euo pipefail
+raiz=$(cd "$(dirname "$0")/.." && pwd)
+dir=$(mktemp -d)
+export COMPOSE_PROJECT_NAME=tv-timer-prueba
+terminar() {
+    e=$?
+    ((e == 0)) || (cd "$dir" && docker compose logs --tail 40 || true)
+    (cd "$dir" && docker compose down -v >/dev/null 2>&1 || true)
+    rm -rf "${dir:?}"
+    exit "$e"
+}
+trap terminar EXIT
+tar -C "$raiz" --exclude=.env --exclude=./copias --exclude=.git -c . | tar -C "$dir" -x
+cd "$dir"
+./preparar.sh localhost --https propio --modo servicio >/dev/null
+sed -i 's/^PUERTO_HTTP=.*/PUERTO_HTTP=18080/; s/^PUERTO_HTTPS=.*/PUERTO_HTTPS=18443/' .env
+[[ ${SIN_CONSTRUIR:-} ]] || docker compose build --quiet
+docker compose up -d --wait --quiet-pull bd panel web copias 2>/dev/null
+docker compose cp web:/data/caddy/pki/authorities/local/root.crt raiz.crt 2>/dev/null
+CODIGO_REGISTRO=$(sed -n 's/^CODIGO_REGISTRO=//p' .env)
+export CODIGO_REGISTRO PANEL=https://localhost:18443 RAIZ=$dir/raiz.crt
+"${PYTHON:-python3}" pruebas/prueba_panel.py
+
+echo "Copias"
+docker compose exec -T copias copias hacer
+docker compose exec -T copias copias limpiar
+docker compose exec -T bd psql -qU postgres -d panel -c "UPDATE tv_familia SET nombre='cambiado'"
+docker compose stop -t 5 panel >/dev/null 2>&1
+docker compose exec -T copias copias restaurar "$(cd copias && ls panel-*.enc)"
+[[ $(docker compose exec -T bd psql -qAtU postgres -d panel -c "SELECT string_agg(nombre, ',') FROM tv_familia") == "Familia Rojas" ]]
+[[ $(docker compose exec -T bd psql -qAtU postgres -d panel -c "SELECT count(*) FROM pg_class WHERE relforcerowsecurity") == 5 ]]
+docker compose up -d --wait bd panel web copias 2>/dev/null
+curl -fsS --cacert raiz.crt "$PANEL/salud"
+echo; echo "La copia cifrada se restauró con su seguridad por filas y el panel volvió a iniciar"
