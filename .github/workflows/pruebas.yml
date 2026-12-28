@@ -51,8 +51,12 @@ jobs:
         run: |
           dpkg-query -Wf '${Package}\n' | grep -E '^(docker|moby|containerd)' | xargs -r sudo apt-get purge -y -q
           sudo rm -f /etc/apt/sources.list.d/docker*
-      - run: sudo ./instalar.sh localhost
-      - run: curl -fsSk --retry 10 --retry-all-errors https://localhost/salud
+      - name: Instalar en otros puertos (GitHub a veces ocupa el 443)
+        run: |
+          sudo ./preparar.sh localhost
+          sudo sed -i 's/^PUERTO_HTTP=.*/PUERTO_HTTP=8080/; s/^PUERTO_HTTPS=.*/PUERTO_HTTPS=8443/' .env
+          sudo ./instalar.sh
+      - run: curl -fsSk --retry 10 --retry-all-errors https://localhost:8443/salud
 
   codeql:
     name: Análisis de seguridad (CodeQL)

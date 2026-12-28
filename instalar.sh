@@ -38,7 +38,7 @@ T
 fi
 
 # Parches de seguridad automáticos del sistema
-apt-get install -y -q unattended-upgrades >/dev/null
+apt-get install -y -q unattended-upgrades iproute2 >/dev/null
 [[ -e .env ]] || ./preparar.sh "$@"
 dato() { sed -n "s/^$1=//p" .env; }
 
@@ -60,6 +60,11 @@ docker compose up -d --wait bd panel web copias || {
 echo
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
 echo
-[[ $(dato HTTPS) == no ]] && e=http || e=https
-echo "Abre en el navegador:  $e://$(dato DIRECCION)"
+case $(dato HTTPS) in
+no) url="http://$(dato DIRECCION):$(dato PUERTO_HTTP)" ;;
+proxy) url="https://$(dato DIRECCION)" ;;
+*) url="https://$(dato DIRECCION):$(dato PUERTO_HTTPS)" ;;
+esac
+[[ $url == http://* ]] && url=${url%:80} || url=${url%:443}
+echo "Abre en el navegador:  $url"
 echo "Código de registro:    $(dato CODIGO_REGISTRO)"
