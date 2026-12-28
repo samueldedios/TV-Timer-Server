@@ -40,11 +40,26 @@ fi
 # Parches de seguridad automáticos del sistema
 apt-get install -y -q unattended-upgrades >/dev/null
 [[ -e .env ]] || ./preparar.sh "$@"
-docker compose up -d --build --wait bd panel web copias
+dato() { sed -n "s/^$1=//p" .env; }
+
+ocupados() { ss -Hltnp "( sport = :$(dato PUERTO_HTTP) or sport = :$(dato PUERTO_HTTPS) )"; }
+if [[ ! $(docker compose ps -q web) && $(ocupados) ]]; then
+    echo "Otro programa ya usa el puerto $(dato PUERTO_HTTP) o $(dato PUERTO_HTTPS):" >&2
+    ocupados >&2
+    echo "Detenlo, o cambia PUERTO_HTTP y PUERTO_HTTPS en .env, y ejecuta de nuevo ./instalar.sh" >&2
+    exit 1
+fi
+
+docker compose build
+# Segundo intento por si un puerto recién liberado aún no está disponible.
+docker compose up -d --wait bd panel web copias || {
+    ocupados >&2
+    sleep 10
+    docker compose up -d --wait bd panel web copias
+}
 echo
 docker compose ps --format 'table {{.Service}}\t{{.Status}}'
 echo
-dato() { sed -n "s/^$1=//p" .env; }
 [[ $(dato HTTPS) == no ]] && e=http || e=https
 echo "Abre en el navegador:  $e://$(dato DIRECCION)"
 echo "Código de registro:    $(dato CODIGO_REGISTRO)"
