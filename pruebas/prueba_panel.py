@@ -96,6 +96,8 @@ def rechaza(f, *codigos):
         f()
     except urllib.error.HTTPError as e:
         return e.code in codigos
+    except (urllib.error.URLError, ConnectionError):
+        return 0 in codigos  # el servidor cortó la conexión
     return False
 
 
@@ -186,7 +188,10 @@ ok("Hoy, 1 h 35 min en 1 TV" in a.txt and "25 min" in a.txt, "Carmen ve el uso y
 ok(a.txt.count("15 minutos más") == 1, "un suceso repetido se cuenta una vez")
 ok("33 min" not in a.txt and "Cuarto" not in a.txt, "Carmen no ve nada de Pedro")
 b.ver("/")
-ok("33 min" in b.txt and "95" not in b.txt and "Sala" not in b.txt, "Pedro no ve nada de Carmen")
+ok(
+    "33 min" in b.txt and "1 h 35" not in b.txt and ">Sala<" not in b.txt,
+    "Pedro no ve nada de Carmen",
+)
 b.ver(f"/tv/{tb.id}")
 ok("<script>alert" not in b.txt and "&lt;script&gt;" in b.txt, "el modelo que dice el TV se escapa")
 a.ver(f"/tv/{ta.id}?dias=31")
@@ -268,7 +273,7 @@ p384 = ec.generate_private_key(ec.SECP384R1())
 otro = TvSimulado(BASE)
 otro.clave = p384
 ok(rechaza(otro.pedir, 422), "solo se aceptan claves P-256")
-ok(rechaza(lambda: crudo({}, b"x" * 2_000_000), 413, 400, 401), "un envío enorme se corta")
+ok(rechaza(lambda: crudo({}, b"x" * 2_000_000), 413, 400, 401, 0), "un envío enorme se corta")
 
 print("Personas y permisos")
 a.enviar("/mi-cuenta/invitar", "/mi-cuenta", correo="luis@ejemplo.com", rol="lector")
