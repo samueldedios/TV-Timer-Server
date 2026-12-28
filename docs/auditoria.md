@@ -36,7 +36,7 @@ Ver o cambiar datos de otra familia, repetir o alterar envíos, suplantar un TV,
 
 ## Riesgos que se aceptan
 
-- **Caddy 2.11.9** está compilado con Go 1.27.3, que tiene fallos de gravedad alta ya corregidos en Go 1.27.5. Se resuelve cuando Caddy publique una versión nueva; Dependabot avisará.
+- **Caddy 2.11.9** usa Go 1.27.3 y dos bibliotecas con fallos de gravedad alta que ya tienen versión corregida. Se resuelve cuando Caddy publique una versión nueva; Dependabot avisará.
 - **Python 3.13.18** tiene fallos de gravedad media o baja corregidos solo en ediciones más nuevas.
 - **Paquetes de Debian** con fallos conocidos que aún no tienen arreglo publicado.
 
