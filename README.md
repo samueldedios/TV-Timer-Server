@@ -29,7 +29,7 @@
 
 ## Instalar en una máquina virtual
 
-Necesitas Debian 12 o 13 con 1 vCPU, 1 GB de RAM y 10 GB de disco. Para un servicio, 2 vCPU, 2 GB y 20 GB.
+Necesitas **Debian 12 o 13**, o **Ubuntu 22.04, 24.04 o 26.04 LTS**, con 1 vCPU, 1 GB de RAM y 10 GB de disco. Para un servicio, 2 vCPU, 2 GB y 20 GB.
 
 ```
 sudo apt-get update && sudo apt-get install -y git
@@ -45,6 +45,8 @@ Cambia la IP por la de tu máquina virtual. El instalador pone Docker, crea las 
 ```
 ./proxmox/crear-vm.sh 210 ~/.ssh/id_ed25519.pub
 ```
+
+Usa Debian 13. Para Ubuntu 24.04 LTS, escribe `SO=ubuntu` antes del comando.
 
 **¿Ya tienes Docker?**
 

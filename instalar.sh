@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Deja listo el panel en una VM nueva con Debian 12 o 13: instala Docker, crea .env e inicia todo.
+# Deja listo el servidor en una VM nueva con Debian 12 o 13, o Ubuntu LTS (22.04, 24.04 o 26.04):
+# instala Docker, crea .env e inicia todo.
 # Uso: sudo ./instalar.sh DIRECCION [opciones de preparar.sh]
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -8,7 +9,14 @@ cd "$(dirname "$0")"
 [[ -e .env || $# -gt 0 ]] || { ./preparar.sh --help; exit 2; }
 # shellcheck disable=SC1091
 . /etc/os-release
-[[ $ID == debian ]] || { echo "Este instalador es para Debian. En otro sistema, instala Docker y usa ./preparar.sh" >&2; exit 1; }
+case "$ID-$VERSION_ID" in
+debian-12 | debian-13 | ubuntu-22.04 | ubuntu-24.04 | ubuntu-26.04) ;;
+*)
+    echo "Este instalador admite Debian 12 y 13, y Ubuntu 22.04, 24.04 y 26.04 LTS." >&2
+    echo "En otro sistema, instala Docker y usa ./preparar.sh" >&2
+    exit 1
+    ;;
+esac
 
 if ! docker compose version >/dev/null 2>&1; then
     echo "Instalando Docker desde su repositorio oficial..."
@@ -16,10 +24,10 @@ if ! docker compose version >/dev/null 2>&1; then
     apt-get update -q
     apt-get install -y -q ca-certificates curl
     install -m 0755 -d /etc/apt/keyrings
-    curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+    curl -fsSL https://download.docker.com/linux/$ID/gpg -o /etc/apt/keyrings/docker.asc
     cat >/etc/apt/sources.list.d/docker.sources <<T
 Types: deb
-URIs: https://download.docker.com/linux/debian
+URIs: https://download.docker.com/linux/$ID
 Suites: $VERSION_CODENAME
 Components: stable
 Architectures: $(dpkg --print-architecture)
