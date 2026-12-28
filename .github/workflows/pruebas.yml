@@ -20,9 +20,22 @@ jobs:
       - run: pip-audit -r requirements.txt --disable-pip
       - run: shellcheck ./*.sh bd/*.sh proxmox/*.sh pruebas/*.sh
       - run: ./pruebas/probar.sh
-      - name: Fallos conocidos en la imagen
+      - name: Fallos críticos con arreglo en el panel
+        if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with: { image: "tv-timer-server:1.0.0", only-fixed: true, severity-cutoff: critical, output-format: table }
+      - name: Fallos críticos con arreglo en las copias
+        if: always()
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { image: "tv-timer-copias:1.0.0", only-fixed: true, severity-cutoff: critical, output-format: table }
+      - name: Fallos críticos con arreglo en PostgreSQL
+        if: always()
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { image: "postgres:17.12-trixie", only-fixed: true, severity-cutoff: critical, output-format: table }
+      - name: Fallos críticos con arreglo en Caddy
+        if: always()
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { image: "caddy:2.11.9-alpine", only-fixed: true, severity-cutoff: critical, output-format: table }
 
   instalar:
     name: Instalador en ${{ matrix.sistema }}
@@ -55,3 +68,8 @@ jobs:
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with: { languages: "${{ matrix.lenguaje }}", queries: security-extended }
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with: { output: sarif }
+      - name: Falla si CodeQL encontró algo
+        run: |
+          jq -r '.runs[].results[] | "\(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"' sarif/*.sarif | tee hallazgos
+          test ! -s hallazgos
