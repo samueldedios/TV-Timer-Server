@@ -7,7 +7,7 @@
 **Mira desde el celular cuánto se usa cada TV de tu familia, desde tu propio servidor.**
 
 [![Pruebas](https://github.com/samueldedios/TV-Timer-Server/actions/workflows/pruebas.yml/badge.svg)](https://github.com/samueldedios/TV-Timer-Server/actions/workflows/pruebas.yml)
-![Versión 1.1.0](https://img.shields.io/badge/versión-1.1.0-1F5FA8)
+![Versión 1.2.0](https://img.shields.io/badge/versión-1.2.0-1F5FA8)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![Django 5.2 LTS](https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django&logoColor=white)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -25,7 +25,7 @@
 - **Dos modos:** `casa`, para una familia, o `servicio`, para muchas cuentas separadas.
 
 > [!IMPORTANT]
-> La app TV Timer 3.36 aún no trae la pantalla para vincularse. Por ahora el servidor se prueba con el TV simulado que viene incluido.
+> Necesita **[TV Timer 3.37](https://github.com/samueldedios/TV-Timer) o una versión más nueva** en el TV.
 
 ## Instalar en una máquina virtual
 
@@ -75,6 +75,13 @@ docker compose up -d --build
 Agrega `--modo servicio` para admitir muchas familias.
 
 **Certificado en casa:** abre `http://IP/raiz.crt` en cada celular o PC e instálalo como autoridad de confianza. Hazlo solo dentro de tu red.
+
+## Vincular tu TV
+
+1. En el TV abre TV Timer, ingresa tu PIN y entra a **Control web > Vincular con el panel**.
+2. Escribe la dirección que usas en el navegador, por ejemplo `192.168.88.20`. El TV muestra un código y un QR.
+3. En tu celular entra al panel, pulsa **Agregar TV** y escribe el código, o apunta la cámara al QR.
+4. Compara el número y el correo en las dos pantallas. En casa, también el certificado. Si coinciden, ingresa tu PIN en el TV.
 
 ## Probar sin tocar tu TV
 
@@ -137,7 +144,7 @@ El TV inicia la conexión, así que no abre puertos en casa. Si el servidor se a
 
 ## Desarrollo
 
-`./pruebas/probar.sh` inicia una copia aparte en los puertos 18080 y 18443, hace 74 comprobaciones, incluidos ataques, prueba la copia de seguridad y borra todo. Necesita Python con `cryptography`.
+`./pruebas/probar.sh` inicia una copia aparte en los puertos 18080 y 18443, hace 76 comprobaciones, incluidos ataques, prueba la copia de seguridad y borra todo. Necesita Python con `cryptography`.
 
 | Carpeta | Contiene |
 |---|---|

@@ -40,3 +40,16 @@ if (espera) {
     } catch { /* se intenta otra vez */ }
   }, 2000);
 }
+
+// Con certificado propio, el TV muestra estos mismos 16 caracteres (RedPanel.huella en la app).
+const huella = document.querySelector("[data-huella]");
+if (huella && window.crypto?.subtle) {
+  (async () => {
+    const pem = await (await fetch(huella.dataset.huella)).text();
+    const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----|\s/g, "")), (c) => c.charCodeAt(0));
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", der));
+    const hex = Array.from(h.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    huella.querySelector("b").textContent = hex.match(/.{4}/g).join(" ");
+    huella.hidden = false;
+  })().catch(() => { /* el número y el correo siguen a la vista */ });
+}

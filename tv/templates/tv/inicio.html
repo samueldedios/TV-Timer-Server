@@ -6,7 +6,7 @@
   <div>{% if tvs %}<h1>Hoy, {{ total|dura }} en {{ tvs|length }} TV</h1>{% else %}<h1>Agrega tu primer TV</h1>{% endif %}<p>{{ request.familia.nombre }}</p></div>
   {% if edita %}<a class="boton fuerte" href="{% url 'agregar' %}">Agregar TV</a>{% endif %}
 </div>
-{% if not tvs %}<p class="nota">En el TV abre TV Timer, elige «Vincular con el panel» y ten a mano el código que muestra.</p>{% else %}
+{% if not tvs %}<p class="nota">En el TV abre TV Timer, entra a <b>Control web</b>, elige <b>Vincular con el panel</b> y ten a mano el código que muestra.</p>{% else %}
 <div class="tvs">{% for t in tvs %}
 <a class="tv" href="{% url 'detalle' t.tv.pk %}">
   {% include "tv/tele.html" %}

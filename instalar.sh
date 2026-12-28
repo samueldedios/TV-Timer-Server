@@ -49,6 +49,10 @@ apt_ install unattended-upgrades iproute2 >/dev/null
 [[ -e .env ]] || ./preparar.sh "$@"
 dato() { sed -n "s/^$1=//p" .env; }
 
+# Hasta la 1.1.0, con sudo la carpeta quedaba de otro usuario y las copias no se podían guardar.
+mkdir -p copias
+chown "$(dato PROPIETARIO)" copias
+
 ocupados() { ss -Hltnp "( sport = :$(dato PUERTO_HTTP) or sport = :$(dato PUERTO_HTTPS) )"; }
 if [[ ! $(docker compose ps -q web) && $(ocupados) ]]; then
     echo "Otro programa ya usa el puerto $(dato PUERTO_HTTP) o $(dato PUERTO_HTTPS):" >&2

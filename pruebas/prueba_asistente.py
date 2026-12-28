@@ -43,6 +43,11 @@ def env():
     return dict(pares)
 
 
+# Como al clonar con un usuario normal y ejecutar con sudo
+os.chown(".", 1000, 1000)
+if pathlib.Path("copias").exists():
+    os.chown("copias", 1000, 1000)
+
 # Los puertos normales ocupados, para ver que lo detecta y propone otros
 ocupados = []
 for n in (80, 443):
@@ -123,7 +128,7 @@ try:
     r(p, "Elige una opción [9]", "1")
     p.expect_exact(e["CODIGO_REGISTRO"])
     r(p, "Elige una opción [9]", "2")
-    p.expect_exact("Copia guardada", timeout=60)
+    p.expect_exact("✓ Copia guardada", timeout=60)
     r(p, "Elige una opción [9]", "3")
     r(p, "Elige una opción [1]", "1")
     r(p, "Escribe RESTAURAR", "no")
@@ -131,14 +136,14 @@ try:
     r(p, "Elige una opción [9]", "3")
     r(p, "Elige una opción [1]", "1")
     r(p, "Escribe RESTAURAR", "RESTAURAR")
-    p.expect_exact("Copia restaurada", timeout=60)
-    p.expect_exact("Cambios aplicados", timeout=90)
+    p.expect_exact("✓ Copia restaurada", timeout=60)
+    p.expect_exact("✓ Cambios aplicados", timeout=90)
     r(p, "Elige una opción [9]", "5")
     r(p, "Elige una opción [4]", "2")
     r(p, "Correo de la cuenta", "nadie@ejemplo.com")
     p.expect_exact("No hay una cuenta con ese correo", timeout=30)
     r(p, "Elige una opción [9]", "8")
-    p.expect_exact("Servidor reiniciado", timeout=90)
+    p.expect_exact("✓ Servidor reiniciado", timeout=90)
     r(p, "Elige una opción [9]", "")
     p.expect(pexpect.EOF)
     print("\nAsistente: todo bien")

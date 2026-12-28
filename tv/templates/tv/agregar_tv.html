@@ -6,6 +6,7 @@
 <a class="boton fuerte" href="{% url 'inicio' %}">Ver mis TV</a>
 {% elif v.familia_id %}<h1>Ahora ingresa tu PIN en el TV</h1><p class="suave">Antes de ponerlo, revisa que el TV muestre <b>{{ user.email }}</b> y este número. Si no coinciden, cancela en el TV.</p>
 <div class="tele"><div class="vidrio"><b class="numero">{{ v.numero }}</b><span>Esperando el PIN</span></div></div>
+{% if propio %}<p class="suave" data-huella="/raiz.crt" hidden>El certificado también debe ser igual en el TV: <b></b></p>{% endif %}
 <p class="suave" role="status" data-esperar="{% url 'agregar_estado' v.pk %}">Esta página avanza sola cuando el TV confirme.</p>
 <noscript><a class="boton" href="">Ya lo ingresé</a></noscript>
 {% else %}<h1>¿Es este tu TV?</h1><p class="suave">Continúa solo si lo tienes delante.</p>

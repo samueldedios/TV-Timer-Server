@@ -176,6 +176,9 @@ a.enviar(pagina, pagina, nombre="Cocina")
 b.enviar("/agregar", "/agregar", codigo=c)
 ok("no existe o ya venció" in b.txt, "un código ya usado no se puede tomar otra vez")
 n = tc.consultar()["numero"]
+raiz = x.ver("/raiz.crt").txt
+ok(raiz == Path(os.environ["RAIZ"]).read_text(), "el TV recibe la raíz por la misma dirección")
+ok('data-huella="/raiz.crt"' in a.txt, "la página muestra la huella del certificado")
 ok(rechaza(lambda: tc.confirmar(10 + (n - 9) % 90), 409), "con otro número no se vincula")
 
 print("Uso")

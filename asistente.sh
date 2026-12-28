@@ -408,6 +408,7 @@ restaurar() {
 }
 
 actualizar() {
+    chown "$(dato PROPIETARIO)" copias
     con_espera "Copia de seguridad" docker compose exec -T copias copias hacer || return 0
     if [[ -d .git ]]; then
         # Con sudo, git rechaza una carpeta de otro usuario: se ejecuta como su dueño.

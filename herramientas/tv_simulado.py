@@ -64,7 +64,7 @@ class TvSimulado:
     def pedir(self):
         r = self.enviar(
             "/v1/vinculos",
-            {"clave": self.publica(), "modelo": self.modelo, "version": "3.36"},
+            {"clave": self.publica(), "modelo": self.modelo, "version": "3.37"},
             False,
         )
         self.id = r["id"]
@@ -87,7 +87,7 @@ def resumen(dia, minutos, limite=120, bloqueo="ninguno", eventos=()):
         "esquema": 1,
         "id": str(uuid.uuid4()),
         "enviado": int(time.time()),
-        "version": "3.36",
+        "version": "3.37",
         "dia": str(dia),
         "app_actual": APPS[0][0],
         "bloqueo": bloqueo,

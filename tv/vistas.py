@@ -310,7 +310,12 @@ def agregar_tv(request, pk):
         if not tomado:
             raise Http404
         return redirect("agregar_tv", pk)
-    return render(request, "tv/agregar_tv.html", {"v": v, "form": form, "seccion": "agregar"})
+    propio = settings.HTTPS == "propio"
+    return render(
+        request,
+        "tv/agregar_tv.html",
+        {"v": v, "form": form, "seccion": "agregar", "propio": propio},
+    )
 
 
 @familiar(*EDITAN)

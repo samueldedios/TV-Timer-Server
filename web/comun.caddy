@@ -1,4 +1,4 @@
-# Lo que comparten los tres modos de entrada
+# Lo que comparten los modos de entrada
 (panel) {
 	encode gzip
 	request_body {

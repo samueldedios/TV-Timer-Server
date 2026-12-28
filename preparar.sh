@@ -76,10 +76,10 @@ BD_CLAVE_ADMIN=$(clave 24)
 BD_CLAVE_DUENO=$(clave 24)
 BD_CLAVE_APP=$(clave 24)
 
-# Días que se conservan el uso de los TV y las copias
+# Días que se conservan el uso de los TV y las copias, y dueño de la carpeta de copias
 DIAS_USO=180
 DIAS_COPIAS=14
-PROPIETARIO=$(id -u):$(id -g)
+PROPIETARIO=$(stat -c %u:%g .)
 
 # Correo para avisos y para recuperar la contraseña. Opcional en casa.
 CORREO_SERVIDOR=
@@ -92,6 +92,7 @@ CORREO_REMITENTE=
 PROXY_CONFIABLE=${proxy:-127.0.0.1/32}
 T
 mkdir -p copias
+((EUID)) || chown --reference=. copias
 [[ $https == no ]] && e=http || e=https
 cat <<T
 Listo: se creó .env

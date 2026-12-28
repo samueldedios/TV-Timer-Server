@@ -14,16 +14,23 @@
 	}
 }
 import comun.caddy
-https://{$DIRECCION} {
-	tls internal
-	import panel
-}
-http://{$DIRECCION} {
+# La parte pública del certificado. El TV la pide al vincularse y la página muestra su huella.
+(raiz) {
 	handle /raiz.crt {
 		root * /data/caddy/pki/authorities/local
 		rewrite * /root.crt
 		file_server
 	}
+}
+https://{$DIRECCION} {
+	tls internal
+	import raiz
+	handle {
+		import panel
+	}
+}
+http://{$DIRECCION} {
+	import raiz
 	handle {
 		redir https://{$DIRECCION}:{$PUERTO_HTTPS}{uri}
 	}
