@@ -10,9 +10,13 @@ from cryptography.fernet import Fernet
 from django.conf import settings
 
 from .models import Usuario
+from .seguridad import ip
 
 
 class Cuentas(DefaultAccountAdapter):
+    def get_client_ip(self, request):
+        return ip(request)  # la misma que usan los límites propios
+
     def is_open_for_signup(self, request):
         from .invitaciones import en_sesion
 

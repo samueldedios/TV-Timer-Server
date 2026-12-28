@@ -24,7 +24,7 @@ if ! docker compose version >/dev/null 2>&1; then
     apt-get update -q
     apt-get install -y -q ca-certificates curl
     install -m 0755 -d /etc/apt/keyrings
-    curl -fsSL https://download.docker.com/linux/$ID/gpg -o /etc/apt/keyrings/docker.asc
+    curl -fsSL https://download.docker.com/linux/"$ID"/gpg -o /etc/apt/keyrings/docker.asc
     cat >/etc/apt/sources.list.d/docker.sources <<T
 Types: deb
 URIs: https://download.docker.com/linux/$ID

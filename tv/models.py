@@ -154,6 +154,7 @@ class Evento(models.Model):
     familia = models.ForeignKey(Familia, models.CASCADE)
     ident = models.UUIDField()
     momento = models.DateTimeField()
+    recibido = models.DateTimeField(default=timezone.now)
     tipo = models.CharField(max_length=10)
     motivo = models.CharField(max_length=12)
     minutos = models.IntegerField()

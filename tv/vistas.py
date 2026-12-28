@@ -33,7 +33,7 @@ from .models import (
     Uso,
     Vinculo,
 )
-from .seguridad import alcance, auditar, excedido
+from .seguridad import alcance, auditar, excedido, ip
 
 EDITAN = (Rol.DUENO, Rol.ADULTO)
 # El TV envía cada minuto; pasado esto, se da por apagado o sin conexión.
@@ -438,7 +438,7 @@ def borrar(request):
 
 
 def invitacion(request, token):
-    if excedido(f"invitacion:{request.META.get('HTTP_X_REAL_IP')}", 30, 3600):
+    if excedido(f"invitacion:{ip(request)}", 30, 3600):
         raise Http404
     i = invitaciones.buscar(token)
     if not i:
