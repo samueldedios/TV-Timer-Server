@@ -7,7 +7,7 @@
 **Mira desde el celular cuánto se usa cada TV de tu familia, desde tu propio servidor.**
 
 [![Pruebas](https://github.com/samueldedios/TV-Timer-Server/actions/workflows/pruebas.yml/badge.svg)](https://github.com/samueldedios/TV-Timer-Server/actions/workflows/pruebas.yml)
-![Versión 1.0.0](https://img.shields.io/badge/versión-1.0.0-1F5FA8)
+![Versión 1.1.0](https://img.shields.io/badge/versión-1.1.0-1F5FA8)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![Django 5.2 LTS](https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django&logoColor=white)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -35,10 +35,18 @@ Necesitas **Debian 12 o 13**, o **Ubuntu 22.04, 24.04 o 26.04 LTS**, con 1 vCPU,
 sudo apt-get update && sudo apt-get install -y git
 git clone https://github.com/samueldedios/TV-Timer-Server.git
 cd TV-Timer-Server
-sudo ./instalar.sh 192.168.88.20
+sudo ./asistente.sh
 ```
 
-Cambia la IP por la de tu máquina virtual. El instalador pone Docker, crea las claves e inicia todo. Al final muestra la dirección y el **código de registro** para crear tu cuenta.
+El asistente revisa el equipo, hace pocas preguntas en la consola y propone una respuesta para cada una. Instala Docker, crea las claves e inicia todo. Al final muestra la dirección y el **código de registro** para crear tu cuenta.
+
+<p align="center"><img src="docs/asistente.png" width="720" alt="Asistente en la consola: elige quién lo usará y cómo se entrará"></p>
+
+**¿Prefieres un solo comando, sin preguntas?**
+
+```
+sudo ./instalar.sh 192.168.88.20
+```
 
 **¿No tienes la máquina virtual?** En el servidor Proxmox:
 
@@ -79,6 +87,8 @@ Muestra un código como lo haría el TV. Escríbelo en **Agregar TV** y comprueb
 <p align="center"><img src="docs/vincular.png" width="560" alt="Paso final para vincular: el panel muestra un número que debe coincidir con el del TV"> <img src="docs/celular.png" width="200" alt="Mis TV en un celular con modo oscuro"></p>
 
 ## Mantener
+
+Cuando ya está instalado, `sudo ./asistente.sh` abre un menú para ver el estado, copiar, restaurar, actualizar, configurar el correo y cambiar contraseñas. También puedes usar los comandos:
 
 | Para | Comando |
 |---|---|

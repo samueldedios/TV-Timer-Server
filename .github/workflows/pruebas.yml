@@ -23,11 +23,11 @@ jobs:
       - name: Fallos críticos con arreglo en el panel
         if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with: { image: "tv-timer-server:1.0.0", only-fixed: true, severity-cutoff: critical, output-format: table }
+        with: { image: "tv-timer-server:1.1.0", only-fixed: true, severity-cutoff: critical, output-format: table }
       - name: Fallos críticos con arreglo en las copias
         if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with: { image: "tv-timer-copias:1.0.0", only-fixed: true, severity-cutoff: critical, output-format: table }
+        with: { image: "tv-timer-copias:1.1.0", only-fixed: true, severity-cutoff: critical, output-format: table }
       - name: Fallos críticos con arreglo en PostgreSQL
         if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
@@ -35,7 +35,7 @@ jobs:
       - name: Fallos críticos con arreglo en Caddy
         if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with: { image: "tv-timer-web:1.0.0", only-fixed: true, severity-cutoff: critical, output-format: table }
+        with: { image: "tv-timer-web:1.1.0", only-fixed: true, severity-cutoff: critical, output-format: table }
 
   instalar:
     name: Instalador en ${{ matrix.sistema }}
@@ -51,7 +51,11 @@ jobs:
         run: |
           dpkg-query -Wf '${Package}\n' | grep -E '^(docker|moby|containerd)' | xargs -r sudo apt-get purge -y -q
           sudo rm -f /etc/apt/sources.list.d/docker*
-      - name: Instalar en otros puertos (GitHub a veces ocupa el 443)
+      - name: Instalar y administrar con el asistente
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q python3-pexpect
+          sudo /usr/bin/python3 pruebas/prueba_asistente.py
+      - name: Instalar sin preguntas
         run: |
           sudo ./preparar.sh localhost
           sudo sed -i 's/^PUERTO_HTTP=.*/PUERTO_HTTP=8080/; s/^PUERTO_HTTPS=.*/PUERTO_HTTPS=8443/' .env

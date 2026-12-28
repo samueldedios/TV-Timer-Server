@@ -39,5 +39,5 @@ VM $id creada. En un minuto entra con SSH, usuario «panel». Luego instala:
 
   sudo apt-get update && sudo apt-get install -y git
   git clone https://github.com/samueldedios/TV-Timer-Server.git
-  cd TV-Timer-Server && sudo ./instalar.sh IP_DE_LA_VM
+  cd TV-Timer-Server && sudo ./asistente.sh
 T

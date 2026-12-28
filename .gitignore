@@ -1,4 +1,6 @@
 .env
+.env.*
+instalacion.log
 copias/*
 !copias/.gitkeep
 est/
