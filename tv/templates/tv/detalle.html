@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load tiempos %}
+{% block titulo %}{{ t.tv.nombre }}{% endblock %}
+{% block content %}
+<a class="volver" href="{% url 'inicio' %}">Volver a Mis TV</a>
+<div class="titulo"><div><h1>{{ t.tv.nombre }}</h1><p>{{ t.tv.modelo }}, TV Timer {{ t.tv.version }}. Última conexión {{ t.tv.visto|hace }}.</p></div></div>
+<div class="dos">
+<section id="vivo" data-refrescar="30">{% include "tv/tele.html" %}
+<div class="dato"><span>Usado hoy</span><b>{{ t.usado|dura }}{% if t.limite is not None %} de {{ t.limite|dura }}{% endif %}</b></div>
+{% if t.limite is not None %}<svg class="via" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="4" class="fondo"/><rect width="{{ t.pct }}" height="4" class="{% if t.pct >= 100 %}fin{% endif %}"/></svg>{% endif %}</section>
+<section><div class="titulo chico"><h2>Uso por día</h2><div class="elige">{% for r in rangos %}<a href="?dias={{ r }}"{% if r == n %} aria-current="true"{% endif %}>{{ r }} días</a>{% endfor %}</div></div>
+<svg class="grafico" viewBox="0 0 480 228" role="img" aria-label="Uso de los últimos {{ n }} días. Promedio de {{ g.promedio|dura }} por día con uso.">
+<path class="piso" d="M0 200H480"/>{% for b in g.barras %}<g><title>{{ b.dia|date:"j \d\e F" }}: {{ b.s|dura }}</title><rect class="{% if b.hoy %}hoy{% endif %}" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.h }}" rx="3"/>{% if b.rotulo %}<text x="{{ b.cx }}" y="220">{{ b.rotulo }}</text>{% endif %}</g>{% endfor %}
+{% if g.limite_y %}<path class="limite" d="M0 {{ g.limite_y }}H480"/>{% endif %}</svg>
+<p class="suave">{% if g.con_uso %}Promedio de {{ g.promedio|dura }} en los días con uso.{% if g.limite %} La línea marca el límite de hoy, {{ g.limite|dura }}.{% endif %}{% else %}Sin uso en estos días.{% endif %}</p></section>
+<section><h2>Apps, últimos {{ n }} días</h2>{% include "tv/apps.html" %}</section>
+<section><h2>Lo último</h2>{% include "tv/sucesos.html" %}</section>
+</div>
+<div class="nota fila"><p><b>Para cambiar límites o ver la pantalla en vivo,</b> usa el control web dentro de tu casa. Las imágenes del TV no pasan por este panel.</p>
+{% if edita %}<form method="post" action="{% url 'desvincular' t.tv.pk %}" data-confirmar="¿Desvincular «{{ t.tv.nombre }}» y borrar su historial del panel? El TV seguirá protegido.">{% csrf_token %}<button class="boton rojo">Desvincular este TV</button></form>{% endif %}</div>
+{% endblock %}

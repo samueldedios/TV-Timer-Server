@@ -1,0 +1,1 @@
+{% load tiempos %}{% if apps %}<ul class="apps">{% for a in apps %}<li><div><b>{{ a.nombre }}</b><b>{{ a.s|dura }}</b></div><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ a.pct }}" height="4"/></svg></li>{% endfor %}</ul>{% else %}<p class="suave">Todavía no hay uso registrado.</p>{% endif %}

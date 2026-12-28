@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load static tiempos %}
+{% block titulo %}Agregar un TV{% endblock %}
+{% block content %}<div class="angosto">
+{% if v.tv %}<img class="pareja" src="{% static 'tv/pareja.png' %}" alt="Un gato y una osita sostienen el reloj con candado de TV Timer" width="225" height="240">
+<h1>Listo, «{{ v.nombre }}» ya está en tu cuenta</h1><p class="suave">El primer reporte llega en menos de un minuto.</p>
+<a class="boton fuerte" href="{% url 'inicio' %}">Ver mis TV</a>
+{% elif v.familia_id %}<h1>Ahora ingresa tu PIN en el TV</h1><p class="suave">Antes de ponerlo, revisa que el TV muestre <b>{{ user.email }}</b> y este número. Si no coinciden, cancela en el TV.</p>
+<div class="tele"><div class="vidrio"><b class="numero">{{ v.numero }}</b><span>Esperando el PIN</span></div></div>
+<p class="suave" role="status" data-esperar="{% url 'agregar_estado' v.pk %}">Esta página avanza sola cuando el TV confirme.</p>
+<noscript><a class="boton" href="">Ya lo ingresé</a></noscript>
+{% else %}<h1>¿Es este tu TV?</h1><p class="suave">Continúa solo si lo tienes delante.</p>
+<dl class="ficha"><div><dt>Modelo</dt><dd>{{ v.modelo }}</dd></div><div><dt>Versión</dt><dd>TV Timer {{ v.version }}</dd></div><div><dt>Código creado</dt><dd>{{ v.creado|hace }}</dd></div></dl>
+<form method="post" class="formulario">{% csrf_token %}<div class="campo"><label for="nombre">¿Cómo lo llamas?</label><input id="nombre" name="nombre" value="{{ form.nombre.value }}" maxlength="30" required></div>{% for e in form.nombre.errors %}<p class="mal" role="alert">{{ e }}</p>{% endfor %}
+<button class="boton fuerte">Sí, vincularlo</button><a class="enlace" href="{% url 'agregar' %}">No es mi TV</a></form>{% endif %}
+</div>{% endblock %}

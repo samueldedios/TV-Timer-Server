@@ -1,0 +1,8 @@
+.env
+copias/*
+!copias/.gitkeep
+est/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.qcow2

@@ -1,0 +1,11 @@
+# Dominio propio con certificado de Let's Encrypt. Necesita los puertos 80 y 443 desde Internet.
+{
+	admin off
+	servers {
+		trusted_proxies static {$PROXY_CONFIABLE}
+	}
+}
+import comun.caddy
+{$DIRECCION} {
+	import panel
+}

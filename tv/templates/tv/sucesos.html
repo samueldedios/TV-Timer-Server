@@ -1,0 +1,1 @@
+{% if sucesos %}<ul class="sucesos">{% for s in sucesos %}<li><time datetime="{{ s.momento|date:'c' }}">{{ s.momento|date:"H:i" }}<small>{{ s.momento|date:"d/m" }}</small></time><span>{% if contv %}<b>{{ s.tv }}.</b> {% endif %}{{ s.texto }}</span></li>{% endfor %}</ul>{% else %}<p class="suave">Aquí verás bloqueos y tiempo extra.</p>{% endif %}

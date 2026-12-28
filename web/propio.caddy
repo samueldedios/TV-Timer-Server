@@ -1,0 +1,25 @@
+# Red de casa con certificado creado por Caddy. Instala la raíz en tus equipos (ver README).
+{
+	admin off
+	# Con una IP el navegador no dice a qué nombre va: se responde con este certificado.
+	skip_install_trust
+	default_sni {$DIRECCION}
+	servers {
+		trusted_proxies static {$PROXY_CONFIABLE}
+	}
+}
+import comun.caddy
+https://{$DIRECCION} {
+	tls internal
+	import panel
+}
+http://{$DIRECCION} {
+	handle /raiz.crt {
+		root * /data/caddy/pki/authorities/local
+		rewrite * /root.crt
+		file_server
+	}
+	handle {
+		redir https://{$DIRECCION}:{$PUERTO_HTTPS}{uri}
+	}
+}

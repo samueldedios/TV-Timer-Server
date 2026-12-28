@@ -1,0 +1,3 @@
+{% if c.field.widget.input_type == "checkbox" %}<label class="marcar">{{ c }}<span>{{ c.label }}</span></label>
+{% else %}<div class="campo"><label for="{{ c.id_for_label }}">{{ c.label }}</label>{{ c }}{% if c.help_text %}<small id="{{ c.auto_id }}_helptext">{{ c.help_text }}</small>{% endif %}</div>{% endif %}
+{% for e in c.errors %}<p class="mal" id="{{ c.auto_id }}_error" role="alert">{{ e }}</p>{% endfor %}

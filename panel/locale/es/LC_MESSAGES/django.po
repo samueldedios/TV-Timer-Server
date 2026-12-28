@@ -1,0 +1,45 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Sign In"
+msgstr "Entrar"
+
+msgid "Sign Up"
+msgstr "Crear mi cuenta"
+
+msgid "Sign Out"
+msgstr "Cerrar sesión"
+
+msgid "Sign in with a passkey"
+msgstr "Entrar con huella o rostro"
+
+msgid "If you have not created an account yet, then please %(link)ssign up%(end_link)s first."
+msgstr "¿Es tu primera vez? %(link)sCrea tu cuenta%(end_link)s."
+
+msgid "Already have an account? Then please %(link)ssign in%(end_link)s."
+msgstr "¿Ya tienes cuenta? %(link)sEntra aquí%(end_link)s."
+
+msgid "Forgot your password?"
+msgstr "¿Olvidaste tu contraseña?"
+
+msgid "Please reauthenticate to safeguard your account."
+msgstr "Confirma que eres tú para seguir."
+
+msgid "Enter your password:"
+msgstr "Escribe tu contraseña:"
+
+msgid "Two-Factor Authentication"
+msgstr "Segundo factor"
+
+msgid "Security Keys"
+msgstr "Huella, rostro o llave"
+
+msgid "Sign Up Closed"
+msgstr "Registro cerrado"
+
+msgid "We are sorry, but the sign up is currently closed."
+msgstr "Este panel es de una familia. Pide a quien lo administra que te invite."
