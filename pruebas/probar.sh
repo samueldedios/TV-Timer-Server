@@ -8,8 +8,8 @@ dir=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=tv-timer-prueba
 terminar() {
     e=$?
-    ((e == 0)) || (cd "$dir" && docker compose logs --tail 40 || true)
-    (cd "$dir" && docker compose down -v >/dev/null 2>&1 || true)
+    if ((e != 0)); then docker compose --project-directory "$dir" logs --tail 40 || true; fi
+    docker compose --project-directory "$dir" down -v >/dev/null 2>&1 || true
     rm -rf "${dir:?}"
     exit "$e"
 }

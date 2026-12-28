@@ -1,7 +1,24 @@
+# Solo parches dentro de las ediciones con soporte prolongado. Cambiar de edición se decide a mano.
 version: 2
 updates:
-  - { package-ecosystem: pip, directory: /, schedule: { interval: weekly } }
-  - { package-ecosystem: docker, directory: /, schedule: { interval: weekly } }
-  - { package-ecosystem: github-actions, directory: /, schedule: { interval: monthly } }
-  - { package-ecosystem: docker-compose, directory: /, schedule: { interval: weekly } }
-  - { package-ecosystem: docker, directory: /bd, schedule: { interval: weekly } }
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: weekly }
+    groups: { python: { patterns: ["*"] } }
+    ignore:
+      - { dependency-name: "django", update-types: ["version-update:semver-major", "version-update:semver-minor"] }
+  - package-ecosystem: docker
+    directories: [/, /bd]
+    schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: "python", update-types: ["version-update:semver-major", "version-update:semver-minor"] }
+      - { dependency-name: "postgres", update-types: ["version-update:semver-major"] }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: "postgres", update-types: ["version-update:semver-major"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { acciones: { patterns: ["*"] } }
