@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 Segundos = Annotated[int, Field(ge=0, le=172800)]
 Paquete = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.]{1,150}$")]
 Motivo = Literal["ninguno", "manual", "ciclo", "dormir", "total_tv", "app", "permiso"]
+Version = Annotated[str, Field(pattern=r"^[0-9A-Za-z.+-]{1,20}$")]
 Texto = Annotated[str, Field(min_length=1, max_length=150, pattern=r"^[^\x00-\x1f]+$")]
 
 
@@ -48,7 +49,7 @@ class Resumen(Base):
     esquema: Literal[1]
     id: UUID
     enviado: Annotated[int, Field(ge=0, le=4102444800)]
-    version: Annotated[str, Field(max_length=20)]
+    version: Version
     dia: dt.date
     app_actual: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.]{0,150}$")]
     bloqueo: Motivo
@@ -61,7 +62,7 @@ class Resumen(Base):
 class PedirVinculo(Base):
     clave: Annotated[str, Field(max_length=200)]
     modelo: Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[^\x00-\x1f]+$")]
-    version: Annotated[str, Field(min_length=1, max_length=20)]
+    version: Version
 
 
 class Confirmar(Base):

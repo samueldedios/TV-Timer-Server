@@ -3,20 +3,24 @@
 # Copias cifradas y limpieza. Uso: copias vigilar | hacer | limpiar | restaurar ARCHIVO
 set -eu
 DIR=/copias
-cifra() { openssl enc "$@" -aes-256-cbc -pbkdf2 -iter 600000 -pass env:CLAVE_COPIAS; }
+export GNUPGHOME=/tmp/gpg
+(umask 077 && mkdir -p "$GNUPGHOME")
+# GnuPG cifra y además detecta si alguien cambió la copia. La clave entra por stdin, no como
+# argumento, para que no se vea en la lista de procesos.
+gpg_() { printf '%s' "$CLAVE_COPIAS" | gpg --batch --yes --quiet --no-tty --pinentry-mode loopback --passphrase-fd 0 "$@"; }
 
 hacer() {
-    f="$DIR/panel-$(date +%Y%m%d-%H%M%S).dump.enc"
+    f="$DIR/panel-$(date +%Y%m%d-%H%M%S).dump.gpg"
     trap 'rm -f /tmp/copia /tmp/leida "$f.parte"' EXIT
     # Primero a un archivo: con una tubería, un fallo de pg_dump pasaría por copia buena.
     pg_dump -Fc -f /tmp/copia
-    cifra -e -in /tmp/copia -out "$f.parte"
+    gpg_ --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 -o "$f.parte" /tmp/copia
     # Comprobar que se puede abrir antes de darla por buena.
-    cifra -d -in "$f.parte" -out /tmp/leida
+    gpg_ -o /tmp/leida --decrypt "$f.parte"
     cmp -s /tmp/copia /tmp/leida
     pg_restore --list /tmp/leida >/dev/null
     mv "$f.parte" "$f"
-    find "$DIR" -name 'panel-*.dump.enc' -mtime "+$DIAS_COPIAS" -delete
+    find "$DIR" -name 'panel-*.dump.gpg' -mtime "+$DIAS_COPIAS" -delete
     rm -f /tmp/copia /tmp/leida
     echo "Copia lista y comprobada: ${f##*/}"
 }
@@ -39,7 +43,7 @@ restaurar() {
     f="$DIR/${1##*/}"
     [ -f "$f" ] || { echo "No existe $f" >&2; exit 1; }
     trap 'rm -f /tmp/leida' EXIT
-    cifra -d -in "$f" -out /tmp/leida
+    gpg_ -o /tmp/leida --decrypt "$f"
     pg_restore --list /tmp/leida >/dev/null
     pg_restore --clean --if-exists --single-transaction --exit-on-error -d panel /tmp/leida
     echo "Restaurada: ${f##*/}"

@@ -11,6 +11,7 @@ import http.cookiejar
 import json
 import os
 import re
+import socket
 import ssl
 import subprocess
 import sys
@@ -34,7 +35,7 @@ CODIGO = os.environ["CODIGO_REGISTRO"]
 TLS = ssl.create_default_context(cafile=os.environ["RAIZ"])
 urllib.request.install_opener(urllib.request.build_opener(urllib.request.HTTPSHandler(context=TLS)))
 CLAVE = "Una-clave-larga-73"
-hechas = 0
+hechas = malas = 0
 
 
 def ok(cond, que):
@@ -42,18 +43,24 @@ def ok(cond, que):
     hechas += 1
     print(("  bien  " if cond else "  MAL   ") + que, flush=True)
     if not cond:
-        sys.exit(1)
+        global malas
+        malas += 1
+        if "SEGUIR" not in os.environ:
+            sys.exit(1)
 
 
 class Navegador:
     def __init__(self):
+        self.extra = {}
         self.jar = http.cookiejar.CookieJar()
         self.o = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(self.jar), urllib.request.HTTPSHandler(context=TLS)
         )
 
     def _pedir(self, ruta, datos=None, cab=None):
-        r = urllib.request.Request(urllib.parse.urljoin(BASE, ruta), datos, cab or {})
+        r = urllib.request.Request(
+            urllib.parse.urljoin(BASE, ruta), datos, (cab or {}) | self.extra
+        )
         try:
             f = self.o.open(r, timeout=20)
         except urllib.error.HTTPError as e:
@@ -384,6 +391,75 @@ ok(rechaza(lambda: tb.informar(resumen(hoy, [1, 1, 1])), 403), "y sus TV dejan d
 a.enviar(f"/operacion/{num}/suspender", "/operacion")
 ok(b.ver("/").codigo == 200, "al reactivarla vuelve")
 
+print("Ataques")
+z = Navegador()
+z.registrar("Eva", "Eva", "carmen@ejemplo.com", codigo="mal")
+con = "registrado" in z.txt
+z.registrar("Eva", "Eva", "nadie@ejemplo.com", codigo="mal")
+ok(
+    not con and "código de registro no es" in z.txt,
+    "sin el código no se averigua qué correos existen",
+)
+nulo = TvSimulado(BASE)
+ok(
+    rechaza(
+        lambda: nulo.enviar(
+            "/v1/vinculos", {"clave": nulo.publica(), "modelo": "x", "version": "\0"}, False
+        ),
+        422,
+    ),
+    "un carácter nulo se rechaza sin error interno",
+)
+h = ta.cabeceras("/v1/tv/estado", cuerpo) | {"X-TVTimer-Hora": "9" * 400}
+ok(rechaza(lambda: crudo(h), 401), "una hora gigante se rechaza sin error interno")
+ta.ms = int(time.time() * 1000)
+futuro = {**ev, "id": str(uuid.uuid4()), "t": 4102444800, "minutos": 999}
+ta.informar(resumen(hoy, [55, 40, 0], eventos=[futuro]))
+ok("999 minutos" not in a.ver("/").txt, "un suceso del año 2100 se ignora")
+corte = None
+for i in range(4):
+    muchas = [
+        {"paquete": f"x{i}.y{j}", "nombre": "x", "usado_s": 1, "limite_s": None, "pausas": 0}
+        for j in range(300)
+    ]
+    if rechaza(lambda m=muchas: ta.informar(resumen(hoy, [55, 40, 0]) | {"apps": m}), 422):
+        corte = i
+        break
+ok(corte, "un TV no puede llenar el disco con apps inventadas")
+
+# Conexiones que mandan el cuerpo gota a gota para ocupar todos los hilos del panel
+sitio = urllib.parse.urlparse(BASE)
+lentas = []
+for _ in range(40):
+    c = TLS.wrap_socket(
+        socket.create_connection((sitio.hostname, sitio.port), 10), server_hostname=sitio.hostname
+    )
+    cab = "".join(f"{k}: {v}\r\n" for k, v in ta.cabeceras("/v1/tv/estado", b"x").items())
+    c.sendall(
+        f"POST /v1/tv/estado HTTP/1.1\r\nHost: {sitio.netloc}\r\n{cab}"
+        "Content-Length: 1000\r\n\r\n{".encode()
+    )
+    lentas.append(c)
+time.sleep(2)
+t = time.time()
+try:
+    urllib.request.urlopen(BASE + "/salud", timeout=8).read()
+    ok(time.time() - t < 2, "40 conexiones lentas no detienen el panel")
+except OSError:
+    ok(False, "40 conexiones lentas no detienen el panel")
+time.sleep(16)
+cortadas = 0
+for c in lentas:
+    c.settimeout(1)
+    try:
+        cortadas += c.recv(500) == b"" or True
+    except TimeoutError:
+        pass
+    except OSError:
+        cortadas += 1
+    c.close()
+ok(cortadas == 40, "y el servidor las corta solo")
+
 print("Irse")
 tb.enviar("/v1/tv/desvincular", {})
 ok(
@@ -396,7 +472,12 @@ b.enviar("/mi-cuenta/borrar", nombre="Familia Soto")
 ok("Se borró la cuenta" in b.txt, "Pedro borra su cuenta")
 b.entrar("pedro@ejemplo.com")
 ok("/cuenta/login" in b.url, "y ya no puede entrar")
-for _ in range(12):
+for i in range(12):
+    x.extra = {"X-Real-IP": f"203.0.113.{i}", "X-Forwarded-For": f"203.0.113.{i}"}
     x.entrar("carmen@ejemplo.com", "mala")
-ok(x.codigo == 429 or "emasiados" in x.txt, "adivinar contraseñas se frena")
-print(f"\n{hechas} comprobaciones, todas bien")
+ok(
+    x.codigo == 429 or "emasiados" in x.txt,
+    "adivinar contraseñas se frena aunque finja otra dirección",
+)
+print(f"\n{hechas} comprobaciones, " + (f"{malas} MAL" if malas else "todas bien"))
+sys.exit(bool(malas))

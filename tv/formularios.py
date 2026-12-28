@@ -52,6 +52,12 @@ class Registro(forms.Form):
             raise forms.ValidationError("El código de registro no es correcto.")
         return c
 
+    def full_clean(self):
+        super().full_clean()
+        # Sin un código válido no se dice nada del correo: revelaría quién tiene cuenta.
+        if "codigo" in self._errors:
+            self._errors.pop("email", None)
+
     def clean(self):
         d = super().clean()
         correo = (d.get("email") or "").lower()

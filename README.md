@@ -14,7 +14,7 @@
 ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 [![Licencia AGPL-3.0](https://img.shields.io/badge/licencia-AGPL--3.0-D9232E)](LICENSE)
 
-[Instalar](#instalar-en-una-máquina-virtual) · [Probar](#probar-sin-tocar-tu-tv) · [Mantener](#mantener) · [Seguridad](SECURITY.md) · [App para el TV](https://github.com/samueldedios/TV-Timer)
+[Instalar](#instalar-en-una-máquina-virtual) · [Probar](#probar-sin-tocar-tu-tv) · [Mantener](#mantener) · [Seguridad](SECURITY.md) · [Auditoría](docs/auditoria.md) · [App para el TV](https://github.com/samueldedios/TV-Timer)
 
 <img src="docs/inicio.png" width="900" alt="Página Mis TV: tres televisores con el tiempo usado, uno bloqueado y otro apagado">
 
@@ -99,6 +99,18 @@ Cada noche a las 3 se guarda una copia cifrada en `copias/` y se borra el uso de
 - Configura el correo en `.env`: hace falta para verificar cuentas y recuperar contraseñas.
 - Manejarás datos relacionados con menores. Revisa las obligaciones legales de tu país antes de abrir el registro.
 
+## Versiones
+
+Se usan ediciones con soporte prolongado y con el número exacto fijado. Dependabot propone cada parche y las pruebas lo revisan antes de aceptarlo.
+
+| Componente | Versión | Parches de seguridad hasta |
+|---|---|---|
+| Django LTS | 5.2.20 | abril de 2028 |
+| Python | 3.13.18, sobre Debian 13 | octubre de 2029 |
+| PostgreSQL | 17.12, sobre Debian 13 | noviembre de 2029 |
+| Caddy | 2.11.9 | No tiene edición LTS: solo recibe parches la última. Actualiza cada mes |
+| Docker Engine | La estable del repositorio oficial | No tiene edición LTS |
+
 ## Cómo funciona
 
 ```mermaid
@@ -115,7 +127,7 @@ El TV inicia la conexión, así que no abre puertos en casa. Si el servidor se a
 
 ## Desarrollo
 
-`./pruebas/probar.sh` inicia una copia aparte en los puertos 18080 y 18443, hace 67 comprobaciones, prueba la copia de seguridad y borra todo. Necesita Python con `cryptography`.
+`./pruebas/probar.sh` inicia una copia aparte en los puertos 18080 y 18443, hace 74 comprobaciones, incluidos ataques, prueba la copia de seguridad y borra todo. Necesita Python con `cryptography`.
 
 | Carpeta | Contiene |
 |---|---|

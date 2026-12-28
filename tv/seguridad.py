@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Aislamiento entre familias, cabeceras, límites de uso y auditoría."""
 
+import ipaddress
 import time
 from contextlib import contextmanager
 
@@ -46,8 +47,18 @@ def alcance(familia=None, tv=None, operador=False):
 
 
 def ip(request):
-    """La dirección que pone Caddy, que descarta la que envíe el cliente."""
-    return request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "")
+    """La dirección que pone Caddy, que descarta la que envíe el cliente.
+
+    En IPv6 una sola conexión dispone de miles de millones de direcciones: se cuenta su red /64.
+    """
+    d = request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "")
+    try:
+        a = ipaddress.ip_address(d.partition("%")[0])
+    except ValueError:
+        return ""
+    if a.version == 6 and not a.ipv4_mapped:
+        return str(ipaddress.ip_network((a, 64), strict=False).network_address)
+    return str(a.ipv4_mapped if a.version == 6 else a)
 
 
 def excedido(clave, maximo, segundos):

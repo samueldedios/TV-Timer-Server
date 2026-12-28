@@ -39,6 +39,8 @@ from .seguridad import alcance, auditar, excedido, ip
 
 log = logging.getLogger("tvtimer")
 DESFASE_MS = 5 * 60 * 1000
+MAX_APPS_DIA = 500
+MAX_EVENTOS_DIA = 500
 
 
 class Rechazo(Exception):
@@ -74,7 +76,10 @@ def ruta_api(f):
 def leer_firma(request):
     try:
         ident = UUID(request.headers["X-TVTimer-Id"])
-        ms = int(request.headers["X-TVTimer-Hora"])
+        hora = request.headers["X-TVTimer-Hora"]
+        if not (hora.isascii() and hora.isdecimal() and len(hora) <= 15):
+            raise ValueError
+        ms = int(hora)
         firma = base64.b64decode(request.headers["X-TVTimer-Firma"], validate=True)
     except (KeyError, ValueError, binascii.Error):
         raise Rechazo(401, "firma") from None
@@ -111,7 +116,7 @@ def pedir(request):
         raise Rechazo(422, "clave")
     ahora = timezone.now()
     Vinculo.objects.filter(vence__lt=ahora - timedelta(hours=1)).delete()
-    if Vinculo.objects.filter(vence__gt=ahora).count() >= 500:
+    if Vinculo.objects.filter(vence__gt=ahora).count() >= 5000:
         raise Rechazo(429, "espera")
     codigo = "".join(secrets.choice(ALFABETO) for _ in range(8))
     v = Vinculo.objects.create(
@@ -227,6 +232,8 @@ def _tv(request):
 @ruta_api
 def estado(request):
     tv = _tv(request)
+    if excedido(f"estado:{tv.id}", 60, 60):
+        raise Rechazo(429, "espera")
     m = Resumen.model_validate_json(request.body)
     if abs((m.dia - timezone.localdate()).days) > 7:
         raise Rechazo(422, "dia")
@@ -262,6 +269,9 @@ def estado(request):
         )
         # Por paquete: si el TV repitiera uno, el mismo INSERT tocaría dos veces una fila.
         usos = {a.paquete: a for a in m.apps if a.usado_s}
+        ya = set(Uso.objects.filter(tv_id=tv.id, dia=m.dia).values_list("app", flat=True))
+        if len(ya | usos.keys()) > MAX_APPS_DIA:
+            raise Rechazo(422, "demasiadas apps")
         Uso.objects.bulk_create(
             [
                 Uso(
@@ -273,6 +283,13 @@ def estado(request):
             unique_fields=["tv", "dia", "app"],
             update_fields=["segundos", "nombre"],
         )
+        ahora = timezone.now()
+        recientes = Evento.objects.filter(tv_id=tv.id, recibido__gt=ahora - timedelta(days=1))
+        eventos = [
+            e
+            for e in m.eventos[: max(0, MAX_EVENTOS_DIA - recientes.count())]
+            if abs(e.t - ahora.timestamp()) < 40 * 86400 and e.t < ahora.timestamp() + 86400
+        ]
         Evento.objects.bulk_create(
             [
                 Evento(
@@ -284,7 +301,7 @@ def estado(request):
                     motivo=e.motivo,
                     minutos=e.minutos,
                 )
-                for e in m.eventos
+                for e in eventos
             ],
             ignore_conflicts=True,
         )

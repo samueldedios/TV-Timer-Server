@@ -6,15 +6,52 @@ on:
 permissions: { contents: read }
 jobs:
   probar:
+    name: Código, funciones y ataques
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.13" }
-      - run: pip install ruff pip-audit cryptography
+      - run: pip install ruff bandit pip-audit cryptography
       - run: ruff check . && ruff format --check .
-      - run: shellcheck ./*.sh bd/*.sh proxmox/*.sh pruebas/*.sh
+      - run: bandit -q -r tv panel
       - run: pip-audit -r requirements.txt --disable-pip
+      - run: shellcheck ./*.sh bd/*.sh proxmox/*.sh pruebas/*.sh
       - run: ./pruebas/probar.sh
+      - name: Fallos conocidos en la imagen
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with: { image: "tv-timer-server:1.0.0", only-fixed: true, severity-cutoff: critical, output-format: table }
+
+  instalar:
+    name: Instalador en ${{ matrix.sistema }}
+    strategy:
+      fail-fast: false
+      matrix: { sistema: [ubuntu-22.04, ubuntu-24.04] }
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Quitar Docker para probar su instalación
+        run: |
+          dpkg-query -Wf '${Package}\n' | grep -E '^(docker|moby|containerd)' | xargs -r sudo apt-get purge -y -q
+          sudo rm -f /etc/apt/sources.list.d/docker*
+      - run: sudo ./instalar.sh localhost
+      - run: curl -fsSk --retry 10 --retry-all-errors https://localhost/salud
+
+  codeql:
+    name: Análisis de seguridad (CodeQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: { contents: read, security-events: write }
+    strategy:
+      fail-fast: false
+      matrix: { lenguaje: [python, javascript-typescript, actions] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with: { languages: "${{ matrix.lenguaje }}", queries: security-extended }
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
