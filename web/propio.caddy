@@ -1,4 +1,4 @@
-# Red de casa con certificado creado por Caddy. Instala la raíz en tus equipos (ver README).
+# Red de casa con certificado creado por Caddy. Instala la raíz en tus equipos (ver docs/instalacion.md).
 {
 	admin off
 	# Con una IP el navegador no dice a qué nombre va: se responde con este certificado.
