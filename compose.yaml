@@ -20,7 +20,7 @@ x-panel: &panel
 services:
   bd:
     <<: *comun
-    image: postgres:17.12-trixie
+    image: postgres:19.0-trixie
     environment:
       POSTGRES_PASSWORD: ${BD_CLAVE_ADMIN:?Ejecuta ./preparar.sh}
       CLAVE_DUENO: ${BD_CLAVE_DUENO}
