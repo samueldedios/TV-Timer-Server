@@ -33,6 +33,7 @@ from herramientas.tv_simulado import TvSimulado, resumen  # noqa: E402
 BASE = os.environ["PANEL"]
 CODIGO = os.environ["CODIGO_REGISTRO"]
 TLS = ssl.create_default_context(cafile=os.environ["RAIZ"])
+TLS.minimum_version = ssl.TLSVersion.TLSv1_2
 urllib.request.install_opener(urllib.request.build_opener(urllib.request.HTTPSHandler(context=TLS)))
 CLAVE = "Una-clave-larga-73"
 hechas = malas = 0

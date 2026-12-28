@@ -35,7 +35,7 @@ jobs:
       - name: Fallos críticos con arreglo en Caddy
         if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with: { image: "caddy:2.11.9-alpine", only-fixed: true, severity-cutoff: critical, output-format: table }
+        with: { image: "tv-timer-web:1.0.0", only-fixed: true, severity-cutoff: critical, output-format: table }
 
   instalar:
     name: Instalador en ${{ matrix.sistema }}

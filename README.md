@@ -108,7 +108,7 @@ Se usan ediciones con soporte prolongado y con el número exacto fijado. Dependa
 | Django LTS | 5.2.20 | abril de 2028 |
 | Python | 3.13.18, sobre Debian 13 | octubre de 2029 |
 | PostgreSQL | 17.12, sobre Debian 13 | noviembre de 2029 |
-| Caddy | 2.11.9 | No tiene edición LTS: solo recibe parches la última. Actualiza cada mes |
+| Caddy | 2.11.9, sobre Debian 13 | No tiene edición LTS: solo recibe parches la última. Actualiza cada mes |
 | Docker Engine | La estable del repositorio oficial | No tiene edición LTS |
 
 ## Cómo funciona
