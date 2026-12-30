@@ -1,4 +1,14 @@
 # Lo que comparten los modos de entrada
+
+# Quien llega con otra dirección: la IP del servidor cambió o se escribió otro nombre. Sin esto,
+# Caddy responde una página vacía y el TV culpa a su propia clave. El argumento es el código HTTP.
+(otra) {
+	header -Server
+	header Content-Type "text/plain; charset=utf-8"
+	respond "TV Timer Server está aquí, pero responde en {$DIRECCION}. Usa esa dirección en el navegador y en el TV.
+
+Si cambió la IP de esta máquina, corrige DIRECCION en el archivo .env y ejecuta: docker compose up -d" {args[0]}
+}
 (panel) {
 	encode gzip
 	request_body {

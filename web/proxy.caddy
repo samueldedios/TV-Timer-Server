@@ -15,3 +15,7 @@ import comun.caddy
 http://{$DIRECCION} {
 	import panel
 }
+# Con 200, como antes: un proxy que revisa este equipo sin enviar el nombre no lo da por caído.
+http:// {
+	import otra 200
+}

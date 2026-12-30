@@ -15,3 +15,6 @@ import comun.caddy
 http://{$DIRECCION} {
 	import panel
 }
+http:// {
+	import otra 421
+}

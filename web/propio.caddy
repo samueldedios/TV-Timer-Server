@@ -35,3 +35,10 @@ http://{$DIRECCION} {
 		redir https://{$DIRECCION}:{$PUERTO_HTTPS}{uri}
 	}
 }
+https:// {
+	tls internal
+	import otra 421
+}
+http:// {
+	import otra 421
+}
