@@ -1,5 +1,15 @@
 # Cambios
 
+## 1.2.1 (2026-12-29)
+
+Revisada con el código de TV Timer 3.47.10. Para actualizar: `git pull && docker compose up -d --build`.
+
+- **Corregido:** si la IP del servidor cambiaba, o se escribía otra dirección, el TV decía «no pudo crear su clave» y el navegador mostraba una página vacía. Ahora el TV dice que ahí no responde el servidor, y el navegador, cuál es la dirección correcta.
+- **Corregido:** al reiniciar la base de datos, los primeros envíos del TV y las primeras páginas fallaban con un error 500. Cada hilo guarda ahora su conexión y la comprueba; ya no hace falta `psycopg-pool`.
+- **Corregido:** al apuntar la cámara al QR sin haber entrado al panel, el código se perdía en el ingreso. Ahora se llena solo después de entrar.
+- El límite para pedir códigos pasa de 10 por hora a 10 cada 10 minutos, lo que ya decía el mensaje del TV.
+- Guía nueva: [Si el TV no se vincula](docs/instalacion.md#si-el-tv-no-se-vincula). Los pasos nombran las pantallas de la app actual.
+
 ## 1.2.0 (2026-12-28)
 
 - Vinculación con el TV real: funciona con TV Timer 3.37 (**Control web > Vincular con el panel**).

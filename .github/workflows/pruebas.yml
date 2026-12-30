@@ -19,15 +19,16 @@ jobs:
       - run: bandit -q -r tv panel
       - run: pip-audit -r requirements.txt --disable-pip
       - run: shellcheck ./*.sh bd/*.sh proxmox/*.sh pruebas/*.sh
+      - run: node pruebas/prueba_qr.js
       - run: ./pruebas/probar.sh
       - name: Fallos críticos con arreglo en el panel
         if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with: { image: "tv-timer-server:1.2.0", only-fixed: true, severity-cutoff: critical, output-format: table }
+        with: { image: "tv-timer-server:1.2.1", only-fixed: true, severity-cutoff: critical, output-format: table }
       - name: Fallos críticos con arreglo en las copias
         if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with: { image: "tv-timer-copias:1.2.0", only-fixed: true, severity-cutoff: critical, output-format: table }
+        with: { image: "tv-timer-copias:1.2.1", only-fixed: true, severity-cutoff: critical, output-format: table }
       - name: Fallos críticos con arreglo en PostgreSQL
         if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
@@ -35,7 +36,7 @@ jobs:
       - name: Fallos críticos con arreglo en Caddy
         if: always()
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
-        with: { image: "tv-timer-web:1.2.0", only-fixed: true, severity-cutoff: critical, output-format: table }
+        with: { image: "tv-timer-web:1.2.1", only-fixed: true, severity-cutoff: critical, output-format: table }
 
   instalar:
     name: Instalador en ${{ matrix.sistema }}

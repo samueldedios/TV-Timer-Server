@@ -7,7 +7,7 @@
 **Mira desde el celular cuánto se usa cada TV de tu familia, desde tu propio servidor.**
 
 [![Pruebas](https://github.com/samueldedios/TV-Timer-Server/actions/workflows/pruebas.yml/badge.svg)](https://github.com/samueldedios/TV-Timer-Server/actions/workflows/pruebas.yml)
-![Versión 1.2.0](https://img.shields.io/badge/versión-1.2.0-1F5FA8)
+![Versión 1.2.1](https://img.shields.io/badge/versión-1.2.1-1F5FA8)
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![Django 5.2 LTS](https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django&logoColor=white)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -52,9 +52,11 @@ Responde las preguntas; con Enter aceptas lo recomendado. Al terminar muestra la
 ### 3. Vincula tu TV
 
 1. En el celular abre la dirección y crea tu cuenta con el código de registro. Sin dominio propio, el navegador avisará del certificado: [cómo quitar el aviso](docs/instalacion.md#certificado-en-casa).
-2. En el TV abre TV Timer y entra a **Control web > Vincular con el panel**. Escribe la misma dirección, con `https://`.
+2. En el TV abre TV Timer y entra a **Control web** y, en **Conexiones**, elige **Vincular con el panel**. Escribe la misma dirección que abriste en el celular.
 3. En el celular pulsa **Agregar TV** y escribe el código que muestra el TV, o apunta la cámara al QR.
 4. Compara el número y el correo en las dos pantallas y, si aparece, también el certificado. Si coinciden, ingresa tu PIN en el TV.
+
+El TV envía el primer resumen en menos de un minuto. ¿Muestra un error? [Qué significa cada mensaje](docs/instalacion.md#si-el-tv-no-se-vincula).
 
 <p align="center"><img src="docs/vincular.png" width="560" alt="Paso final para vincular: el panel muestra un número que debe coincidir con el del TV"> <img src="docs/celular.png" width="200" alt="Mis TV en un celular con modo oscuro"></p>
 

@@ -4,7 +4,9 @@
 
 ## Pruebas
 
-`./pruebas/probar.sh` inicia una copia aparte en los puertos 18080 y 18443, hace 76 comprobaciones, incluidos ataques, prueba la copia de seguridad y borra todo. Necesita Python con `cryptography`.
+`./pruebas/probar.sh` inicia una copia aparte en los puertos 18080 y 18443, hace 89 comprobaciones, incluidos ataques, prueba la copia de seguridad y borra todo. Necesita Python con `cryptography`.
+
+`node pruebas/prueba_qr.js` comprueba que el código del QR no se pierda al ingresar.
 
 ## Carpetas
 
