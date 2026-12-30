@@ -34,13 +34,17 @@ from pydantic import ValidationError
 
 from .formularios import ALFABETO
 from .mensajes import Confirmar, PedirVinculo, Resumen
-from .models import Dia, Estado, Evento, Miembro, Rol, Tv, Uso, Vinculo
+from .models import Dia, Estado, Evento, Miembro, Persona, Rol, Tramo, Tv, Uso, Vinculo
 from .seguridad import alcance, auditar, excedido, ip
 
 log = logging.getLogger("tvtimer")
 DESFASE_MS = 5 * 60 * 1000
 MAX_APPS_DIA = 500
 MAX_EVENTOS_DIA = 500
+MAX_TRAMOS_DIA = 3000
+MAX_PERSONAS = 100
+# Lo más nuevo que entiende este panel; el TV envía el historial solo si ve un 2.
+ESQUEMA = 2
 
 
 class Rechazo(Exception):
@@ -306,7 +310,53 @@ def estado(request):
             ],
             ignore_conflicts=True,
         )
-    return {"ok": True, "nombre": tv.nombre}
+        _historial(tv, m, ahora)
+    return {"ok": True, "nombre": tv.nombre, "esquema": ESQUEMA}
+
+
+def _historial(tv, m, ahora):
+    """Guarda los ratos vistos. El que sigue en curso llega varias veces, cada vez más largo."""
+    f = tv.familia_id
+    ya = set(Persona.objects.filter(tv_id=tv.id).values_list("ident", flat=True))
+    personas = {p.id: p for p in m.personas}
+    if len(ya | personas.keys()) > MAX_PERSONAS:
+        raise Rechazo(422, "demasiadas personas")
+    Persona.objects.bulk_create(
+        [
+            Persona(tv_id=tv.id, familia_id=f, ident=i, nombre=p.nombre, color=p.color)
+            for i, p in personas.items()
+        ],
+        update_conflicts=True,
+        unique_fields=["tv", "ident"],
+        update_fields=["nombre", "color"],
+    )
+    # Uno por inicio: dos iguales en el mismo INSERT tocarían dos veces una fila.
+    tramos = {}
+    for x in m.tramos:
+        if ahora.timestamp() - 40 * 86400 < x.desde and x.hasta < ahora.timestamp() + 86400:
+            desde = datetime.fromtimestamp(x.desde, UTC)
+            tramos[desde] = Tramo(
+                tv_id=tv.id,
+                familia_id=f,
+                dia=timezone.localdate(desde),
+                desde=desde,
+                segundos=x.hasta - x.desde,
+                bloqueo=x.tipo == "bloqueo",
+                app=x.app,
+                nombre=x.nombre,
+                quien=x.quien,
+            )
+    for dia in {x.dia for x in tramos.values()}:
+        guardados = set(Tramo.objects.filter(tv_id=tv.id, dia=dia).values_list("desde", flat=True))
+        nuevos = {x.desde for x in tramos.values() if x.dia == dia}
+        if len(guardados | nuevos) > MAX_TRAMOS_DIA:
+            raise Rechazo(422, "demasiados ratos")
+    Tramo.objects.bulk_create(
+        tramos.values(),
+        update_conflicts=True,
+        unique_fields=["tv", "desde"],
+        update_fields=["segundos", "bloqueo", "app", "nombre", "quien"],
+    )
 
 
 @ruta_api

@@ -150,3 +150,28 @@ th, td { text-align: left; padding: 8px 16px; border-bottom: 1px solid var(--lin
 tbody tr:last-child > * { border: 0; }
 thead th { color: var(--suave); }
 .n { text-align: right; }
+
+/* Historial: una lista con la etiqueta de cada hijo, y los mismos nombres para filtrar */
+/* Con más peso que las reglas de los iconos del menú y de las barras */
+svg.punto.punto { display: block; width: 11px; height: 11px; margin: 0; flex: none; stroke: none; }
+.apps .fondo { fill: var(--hueco); }
+.quien { display: inline-flex; align-items: center; gap: 7px; padding: 1px 11px; border-radius: 11px; background: var(--hueco); font-size: 15px; font-weight: 700; }
+.apps .quien { background: none; padding: 0; font-size: inherit; }
+.etiquetas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -8px; }
+.etiquetas a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 2px solid var(--linea); border-radius: 22px; background: var(--panel); color: inherit; font-weight: 700; text-decoration: none; }
+.etiquetas a[aria-current] { border-color: var(--marca); background: var(--hueco); }
+.ratos .que { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.ratos .cerrado > b { font-weight: 500; color: var(--suave); }
+.ratos .cuanto { white-space: nowrap; }
+.cifras { display: flex; flex-wrap: wrap; gap: 12px 44px; }
+.cifras dt { color: var(--suave); font-size: 15px; }
+.cifras dd { font-size: 26px; font-weight: 800; }
+@media print {
+  :root { color-scheme: light; --fondo: #FFF; --panel: #FFF; --hueco: #E3ECF4; --linea: #C9D8E4; --tinta: #14222C; --suave: #465B69; --dato: #2F74C0; }
+  body, body:not(.entrada):not(.operacion) { display: block; font-size: 11pt; }
+  .lado, .etiquetas, .elige, .volver, .boton, .saltar, .mensaje { display: none !important; }
+  main { padding: 0; gap: 18px; max-width: none; }
+  .dos { grid-template-columns: 1fr 1fr; gap: 20px 32px; }
+  section, li { break-inside: avoid; }
+  svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load tiempos %}
+{% block titulo %}Resumen del {{ desde|date:"d-m-Y" }} al {{ fin|date:"d-m-Y" }}{% endblock %}
+{% block content %}
+<a class="volver" href="{% url 'historial' %}?{% con dias=None %}">Volver al historial</a>
+<div class="titulo"><div><h1>{% if elegida %}{{ elegida.nombre }}{% else %}Uso del TV{% endif %}, del {{ desde|date:"j \d\e F" }} al {{ fin|date:"j \d\e F" }}</h1><p>{{ request.familia.nombre }}{% if tv %}, {{ tv.nombre }}{% endif %}. {% if elegida %}Solo lo de {{ elegida.nombre }}.{% else %}Todos los que usaron el TV.{% endif %}</p></div><button class="boton fuerte" type="button" data-imprimir hidden>Imprimir o guardar PDF</button></div>
+<nav class="elige" aria-label="Periodo">{% for r in rangos %}<a href="?{% con dias=r %}"{% if r == n %} aria-current="true"{% endif %}>{{ r }} días</a>{% endfor %}</nav>
+{% include "tv/filtros.html" %}
+{% if not total and not motivos %}<p class="nota">No hay nada que resumir en estos días.</p>{% else %}
+<dl class="cifras"><div><dt>Promedio en los días con uso</dt><dd>{{ promedio|dura }}</dd></div><div><dt>Total</dt><dd>{{ total|dura }}</dd></div><div><dt>Días con uso</dt><dd>{{ con_uso }} de {{ n }}</dd></div></dl>
+<div class="dos">
+{% if not elegida and personas|length > 1 %}<section><h2>Por hijo</h2><ul class="apps">{% for p in personas %}<li><div><span class="quien">{% include "tv/etiqueta.html" %}</span><b>{{ p.s|dura }}, {{ p.parte }} %</b></div><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="4" class="fondo"/><rect width="{{ p.pct }}" height="4" fill="{{ p.color }}"/></svg><small>Bloqueos: {{ p.bloqueos }}</small></li>{% endfor %}</ul></section>{% endif %}
+<section><h2>Por app</h2>{% include "tv/apps.html" %}</section>
+<section><h2>Por día</h2><ul class="apps">{% for d in dias %}<li><div><span>{{ d.dia|date:"D j/m" }}</span><b>{{ d.s|dura }}</b></div><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="4" class="fondo"/><rect width="{{ d.pct }}" height="4"/></svg></li>{% endfor %}</ul></section>
+{% if motivos %}<section><h2>Por qué se bloqueó</h2><dl class="ficha">{% for m in motivos %}<div><dt>{{ m.texto }}</dt><dd>{{ m.n }}</dd></div>{% endfor %}</dl></section>{% endif %}
+</div>
+<p class="suave">El nombre es de quien inició; no se sabe quién más miraba. Hoy no se cuenta porque está a medias.</p>{% endif %}
+{% endblock %}

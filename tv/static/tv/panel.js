@@ -15,6 +15,12 @@ if (vivo) {
   }, vivo.dataset.refrescar * 1000);
 }
 
+const imprimir = document.querySelector("[data-imprimir]");
+if (imprimir) {
+  imprimir.hidden = false;
+  imprimir.addEventListener("click", () => print());
+}
+
 for (const f of document.querySelectorAll("form[data-confirmar]"))
   f.addEventListener("submit", (e) => { if (!confirm(f.dataset.confirmar)) e.preventDefault(); });
 

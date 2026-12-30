@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load tiempos %}
+{% block titulo %}Historial{% endblock %}
+{% block content %}
+<div class="titulo"><div><h1>{% if dia == hoy %}Hoy{% else %}{{ dia|date:"l j \d\e F"|capfirst }}{% endif %}, {{ total|dura }}</h1><p>Quién vio, qué y a qué hora.</p></div><a class="boton" href="{% url 'resumen' %}?{% con dia=None %}">Resumen en PDF</a></div>
+<nav class="fila" aria-label="Día"><a class="boton" href="?{% con dia=antes %}">Día anterior</a>{% if despues %}<a class="boton" href="?{% con dia=despues %}">Día siguiente</a>{% endif %}{% if dia != hoy %}<a class="enlace" href="?{% con dia=None %}">Volver a hoy</a>{% endif %}</nav>
+{% include "tv/filtros.html" %}
+{% if ratos %}<ul class="sucesos ratos">{% for r in ratos %}<li><time datetime="{{ r.desde|date:'c' }}">{{ r.desde|date:"H:i" }}</time><span class="que{% if r.bloqueo %} cerrado{% endif %}"><b>{{ r.texto }}</b><span class="quien">{% include "tv/etiqueta.html" with p=r.persona %}</span>{% if not tv and tvs|length > 1 %} <span class="suave">{{ r.tv }}</span>{% endif %}</span><b class="cuanto">{{ r.segundos|dura }}</b></li>{% endfor %}</ul>
+{% elif nunca %}<p class="nota">Aún no llega el historial. Lo envían los TV con TV Timer 3.50 o posterior.</p>
+{% else %}<p class="nota">No hay nada {% if quien %}con esa etiqueta {% endif %}en este día.</p>{% endif %}
+{% endblock %}

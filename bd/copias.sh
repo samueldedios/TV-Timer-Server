@@ -29,6 +29,7 @@ limpiar() {
     psql -v ON_ERROR_STOP=1 -v dias="$DIAS_USO" -q <<'SQL'
 DELETE FROM tv_uso WHERE dia < current_date - :dias::int;
 DELETE FROM tv_dia WHERE dia < current_date - :dias::int;
+DELETE FROM tv_tramo WHERE dia < current_date - :dias::int;
 DELETE FROM tv_evento WHERE momento < now() - make_interval(days => :dias::int);
 DELETE FROM tv_vinculo WHERE vence < now() - interval '1 day';
 DELETE FROM tv_invitacion WHERE vence < now();

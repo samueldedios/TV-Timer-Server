@@ -30,7 +30,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.twofactor.totp import TOTP
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from herramientas.tv_simulado import TvSimulado, resumen  # noqa: E402
+from herramientas.tv_simulado import APPS, TvSimulado, resumen  # noqa: E402
 
 BASE = os.environ["PANEL"]
 CODIGO = os.environ["CODIGO_REGISTRO"]
@@ -222,6 +222,106 @@ for motivo in "ninguno manual ciclo dormir total_tv app permiso".split():
     ok(ta.informar(r)["ok"], f"acepta el resumen de la app con el motivo «{motivo}»")
 ok("Pequeños Niños – Canción" in a.ver("/").txt, "y muestra los nombres con tildes")
 
+print("Historial por hijo")
+r = ta.informar(resumen(hoy, [55, 40, 0]))
+ok(r["esquema"] == 2, "el panel le dice al TV que entiende el historial")
+ZONA = ZoneInfo(os.environ.get("ZONA", "America/Lima"))
+
+
+def rato(dias, hora, minutos, quien, app=0, tipo="uso"):
+    """Un rato de hace unos días, a esa hora del panel."""
+    d = datetime.combine(hoy - timedelta(days=dias), datetime.min.time(), ZONA)
+    t = int((d + timedelta(hours=hora)).timestamp())
+    p, n = APPS[app] if tipo == "uso" else ("dormir", "dormir")
+    return {
+        "desde": t,
+        "hasta": t + minutos * 60,
+        "tipo": tipo,
+        "app": p,
+        "nombre": n,
+        "quien": quien,
+    }
+
+
+def con_historial(tramos, personas):
+    return resumen(hoy, [55, 40, 0]) | {"esquema": 2, "tramos": tramos, "personas": personas}
+
+
+HIJOS = [
+    {"id": "Mateo", "nombre": "Mateo", "color": 0},
+    {"id": "*0a1b2c3d", "nombre": "Lucía", "color": 6},
+]
+RATOS = [
+    rato(1, 9, 30, "Mateo"),
+    rato(1, 10, 20, "*0a1b2c3d", 1),
+    rato(1, 11, 5, ""),
+    rato(1, 12, 45, "*", 1),
+    rato(1, 21, 10, "Mateo", tipo="bloqueo"),
+    rato(2, 9, 60, "*0a1b2c3d"),
+]
+ta.informar(con_historial(RATOS, HIJOS))
+ta.informar(con_historial(RATOS, HIJOS))
+ayer = f"/historial?dia={hoy - timedelta(days=1)}"
+a.ver(ayer)
+ok("1 h 40 min</h1>" in a.txt, "suma lo visto en el día, sin contar los bloqueos ni repetir")
+ok(
+    all(x in a.txt for x in ("Mateo", "Lucía", "Padre", "Sin identificar", "Fuera de horario")),
+    "cada rato lleva su etiqueta, también los bloqueos",
+)
+de = {
+    n: a.ver(ayer + "&quien=" + urllib.parse.quote(q)).txt
+    for n, q in (("m", "p:Mateo"), ("l", "p:Lucía"), ("p", "padre"), ("s", "sin"))
+}
+ok(
+    "30 min</h1>" in de["m"]
+    and "20 min</h1>" in de["l"]
+    and "45 min</h1>" in de["p"]
+    and ", 5 min</h1>" in de["s"],
+    "los filtros separan a cada hijo, al padre y lo que no se sabe",
+)
+ok(
+    de["m"].count("<time") == 2 and "Netflix" not in de["m"],
+    "y la lista muestra solo lo de esa etiqueta",
+)
+largo = [RATOS[0] | {"hasta": RATOS[0]["hasta"] + 600}]
+HIJOS[0]["nombre"] = "Teo"
+ta.informar(con_historial(largo, HIJOS))
+a.ver(ayer + "&quien=p%3ATeo")
+ok("40 min</h1>" in a.txt, "un rato en curso crece, y un cambio de nombre conserva su historial")
+a.ver("/resumen?dias=7")
+ok("Por hijo" in a.txt and "2 h 50 min" in a.txt, "el resumen compara a todos")
+ok(a.txt.index("Lucía</span>") < a.txt.index("Teo</span>"), "de quien vio más a quien vio menos")
+a.ver("/resumen?dias=7&quien=" + urllib.parse.quote("p:Lucía"))
+ok("Solo lo de Lucía" in a.txt and "1 h 20 min" in a.txt, "y se puede imprimir el de uno solo")
+for ruta in ("/historial", ayer, "/resumen?dias=31"):
+    b.ver(ruta)
+    ok("Lucía" not in b.txt and "Teo" not in b.txt, f"Pedro no ve a los hijos de Carmen: {ruta}")
+ok(
+    b.ver(f"{ayer}&tv={ta.id}").codigo == 200 and "Sala" not in b.txt,
+    "ni pidiendo el TV de ella por su dirección",
+)
+malos = [
+    con_historial([rato(1, 9, 30, "x\ny")], HIJOS),
+    con_historial([rato(1, 9, 30, "x") | {"hasta": 5}], HIJOS),
+    con_historial([rato(1, 9, 30, "x") | {"titulo": "no debe salir del TV"}], HIJOS),
+    con_historial([rato(1, 9, 30, "x")] * 201, HIJOS),
+    con_historial([], [{"id": "a", "nombre": "a", "color": 8}]),
+]
+ok(all(rechaza(lambda m=m: ta.informar(m), 422) for m in malos), "rechaza ratos mal formados")
+x_ = "<script>alert(2)</script>"
+tb.informar(con_historial([rato(1, 9, 30, "h")], [{"id": "h", "nombre": x_, "color": 1}]))
+b.ver(ayer)
+ok("<script>alert(2)" not in b.txt and "&lt;script&gt;" in b.txt, "el nombre de un hijo se escapa")
+for ruta in ("/historial?dia=ayer", "/historial?dia=9999-99-99", "/resumen?dias=x&tv=y&quien=z"):
+    ok(a.ver(ruta).codigo == 200, f"una dirección rara no falla: {ruta}")
+v = en_panel(
+    "from datetime import timedelta; from django.utils import timezone; from types import SimpleNamespace as N\n"
+    "from tv.vistas import _dia_de; h = timezone.localdate(); y = h - timedelta(days=1); t = timezone.now()\n"
+    "f = lambda dia, visto: str(_dia_de(N(estado=N(dia=dia), visto=visto), h) == y)\n"
+    "print(f(y, t), f(y, t - timedelta(hours=1)), f(h, t))"
+)
+ok(v == "True False False", "de madrugada, un TV que aún vive el día anterior no sale en cero")
+
 print("Conexión")
 for ruta in ("/", "/v1/vinculos", "/raiz.crt"):
     x._pedir(ruta, cab={"Host": "192.168.1.99"})
@@ -260,9 +360,10 @@ ok(
 ok(b.ver("/operacion").codigo == 404, "la página de operación no existe para él")
 v = en_panel(
     "from tv.models import *; print(Tv.objects.count(), Uso.objects.count(), "
-    "Dia.objects.count(), Estado.objects.count(), Evento.objects.count())"
+    "Dia.objects.count(), Estado.objects.count(), Evento.objects.count(), "
+    "Persona.objects.count(), Tramo.objects.count())"
 )
-ok(v == "0 0 0 0 0", "una consulta que olvida filtrar recibe cero filas")
+ok(v == "0 0 0 0 0 0 0", "una consulta que olvida filtrar recibe cero filas")
 v = en_panel(
     "from tv.models import *; from tv.seguridad import alcance; f=list(Familia.objects.order_by('pk'))\n"
     "with alcance(familia=f[1].pk): n=[t.nombre for t in Tv.objects.all()]\n"

@@ -5,7 +5,7 @@ import datetime as dt
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Segundos = Annotated[int, Field(ge=0, le=172800)]
 Paquete = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.]{1,150}$")]
@@ -45,8 +45,35 @@ class Suceso(Base):
     minutos: Annotated[int, Field(ge=-1, le=1440)]
 
 
+class Persona(Base):
+    """Un hijo, con el identificador fijo que le puso su TV. Los de antes son su propio nombre."""
+
+    id: Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[^\x00-\x1f]+$")]
+    nombre: Annotated[str, Field(min_length=1, max_length=40, pattern=r"^[^\x00-\x1f]+$")]
+    color: Annotated[int, Field(ge=0, le=7)]
+
+
+class Tramo(Base):
+    """Un rato con lo mismo en pantalla, o un bloqueo. No trae títulos ni canales."""
+
+    desde: Annotated[int, Field(ge=0, le=4102444800)]
+    hasta: Annotated[int, Field(ge=0, le=4102444800)]
+    tipo: Literal["uso", "bloqueo"]
+    app: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.]{1,150}$")]
+    nombre: Texto
+    # Vacío si no se sabe quién era; «*» es el padre.
+    quien: Annotated[str, Field(max_length=40, pattern=r"^[^\x00-\x1f]*$")]
+
+    @model_validator(mode="after")
+    def _en_orden(self):
+        if not 0 <= self.hasta - self.desde <= 172800:
+            raise ValueError("un rato termina después de empezar")
+        return self
+
+
 class Resumen(Base):
-    esquema: Literal[1]
+    # 2: además, el historial con la etiqueta de cada hijo.
+    esquema: Literal[1, 2]
     id: UUID
     enviado: Annotated[int, Field(ge=0, le=4102444800)]
     version: Version
@@ -57,6 +84,8 @@ class Resumen(Base):
     ciclo: Ciclo
     apps: Annotated[list[App], Field(max_length=300)]
     eventos: Annotated[list[Suceso], Field(max_length=200)]
+    personas: Annotated[list[Persona], Field(max_length=50)] = []
+    tramos: Annotated[list[Tramo], Field(max_length=200)] = []
 
 
 class PedirVinculo(Base):

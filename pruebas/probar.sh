@@ -46,7 +46,7 @@ docker compose exec -T bd psql -qU postgres -d panel -c "UPDATE tv_familia SET n
 docker compose stop -t 5 panel >/dev/null 2>&1
 docker compose exec -T copias copias restaurar "$buena"
 [[ $(docker compose exec -T bd psql -qAtU postgres -d panel -c "SELECT string_agg(nombre, ',') FROM tv_familia") == "Familia Rojas" ]]
-[[ $(docker compose exec -T bd psql -qAtU postgres -d panel -c "SELECT count(*) FROM pg_class WHERE relforcerowsecurity") == 5 ]]
+[[ $(docker compose exec -T bd psql -qAtU postgres -d panel -c "SELECT count(*) FROM pg_class WHERE relforcerowsecurity") == 7 ]]
 docker compose up -d --wait bd panel web copias >up.log 2>&1 || { cat up.log; docker compose ps -a; exit 1; }
 curl -fsS --cacert raiz.crt "$PANEL/salud"
 echo; echo "La copia cifrada se restauró con su seguridad por filas y el panel volvió a iniciar"

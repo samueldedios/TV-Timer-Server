@@ -1,0 +1,3 @@
+{% load tiempos %}{% comment %}Etiquetas y TV. Cada enlace conserva lo demás que ya se eligió.{% endcomment %}
+{% if etiquetas or quien %}<nav class="etiquetas" aria-label="Ver lo de"><a href="?{% con quien=None %}"{% if not quien %} aria-current="true"{% endif %}>Todos</a>{% for p in etiquetas %}<a href="?{% con quien=p.clave %}"{% if p.clave == quien %} aria-current="true"{% endif %}>{% include "tv/etiqueta.html" %}</a>{% endfor %}</nav>{% endif %}
+{% if tvs|length > 1 %}<nav class="etiquetas" aria-label="TV"><a href="?{% con tv=None %}"{% if not tv %} aria-current="true"{% endif %}>Todos los TV</a>{% for x in tvs %}<a href="?{% con tv=x.pk %}"{% if x == tv %} aria-current="true"{% endif %}>{{ x.nombre }}</a>{% endfor %}</nav>{% endif %}

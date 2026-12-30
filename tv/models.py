@@ -164,6 +164,37 @@ class Evento(models.Model):
         indexes = [models.Index(fields=["familia", "-momento"])]
 
 
+class Persona(models.Model):
+    """Un hijo, como lo conoce cada TV. En el panel, los que se llaman igual son el mismo."""
+
+    tv = models.ForeignKey(Tv, models.CASCADE)
+    familia = models.ForeignKey(Familia, models.CASCADE)
+    ident = models.CharField(max_length=40)
+    nombre = models.CharField(max_length=40)
+    color = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["tv", "ident"], name="una_persona_por_tv")]
+
+
+class Tramo(models.Model):
+    """Un rato con lo mismo en pantalla, o un bloqueo, con quién inició."""
+
+    tv = models.ForeignKey(Tv, models.CASCADE)
+    familia = models.ForeignKey(Familia, models.CASCADE)
+    dia = models.DateField()
+    desde = models.DateTimeField()
+    segundos = models.PositiveIntegerField()
+    bloqueo = models.BooleanField()
+    app = models.CharField(max_length=150)
+    nombre = models.CharField(max_length=150)
+    quien = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["tv", "desde"], name="un_tramo_por_inicio")]
+        indexes = [models.Index(fields=["familia", "dia"])]
+
+
 class Auditoria(models.Model):
     """Solo se agrega: el rol del panel no puede modificarla ni borrarla. Sin claves foráneas para
     que sobreviva al borrado de una cuenta."""

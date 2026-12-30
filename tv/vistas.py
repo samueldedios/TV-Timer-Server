@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Samuel Dedios
 import json
 import secrets
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import wraps
 
 from allauth.account.decorators import reauthentication_required
@@ -12,7 +12,7 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.db import connection
-from django.db.models import Count, Max, Sum
+from django.db.models import Count, Max, Q, Sum
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -28,7 +28,9 @@ from .models import (
     Familia,
     Invitacion,
     Miembro,
+    Persona,
     Rol,
+    Tramo,
     Tv,
     Uso,
     Vinculo,
@@ -41,7 +43,7 @@ VIVO = timedelta(minutes=3)
 BLOQUEOS = {
     "manual": "Bloqueado por un adulto",
     "ciclo": "En pausa",
-    "dormir": "Hora de dormir",
+    "dormir": "Fuera de horario",
     "total_tv": "Tiempo terminado",
     "app": "App sin tiempo",
     "permiso": "Falta un permiso",
@@ -49,7 +51,7 @@ BLOQUEOS = {
 SUCESOS = {
     "manual": "Un adulto lo bloqueó.",
     "ciclo": "Empezó una pausa.",
-    "dormir": "Llegó la hora de dormir.",
+    "dormir": "Terminó el horario permitido.",
     "total_tv": "Se terminó el tiempo del día.",
     "app": "Una app llegó a su límite.",
     "permiso": "Falta un permiso en el TV.",
@@ -121,10 +123,17 @@ def operador(f):
     return g
 
 
+def _dia_de(tv, hoy):
+    """El día que vive el TV. Hasta la 3.49 empezaba a las 4:00: de madrugada aún era ayer."""
+    e = getattr(tv, "estado", None)
+    vivo = tv.visto and timezone.now() - tv.visto < VIVO
+    return e.dia if e and vivo and e.dia == hoy - timedelta(days=1) else hoy
+
+
 def _tarjeta(tv, hoy):
     e = getattr(tv, "estado", None)
     d = {"tv": tv, "usado": 0, "limite": None, "pct": 0}
-    if e and e.dia == hoy:
+    if e and e.dia == _dia_de(tv, hoy):
         d["usado"], d["limite"] = e.usado, e.limite
     elif e:
         d["limite"] = e.limite
@@ -165,14 +174,18 @@ def _sucesos(q, tope=8):
 @require_GET
 def inicio(request):
     hoy = timezone.localdate()
-    tvs = [_tarjeta(t, hoy) for t in Tv.objects.select_related("estado").order_by("creado")]
+    lista = list(Tv.objects.select_related("estado").order_by("creado"))
+    tvs = [_tarjeta(t, hoy) for t in lista]
+    de_hoy = Q(pk__in=[])
+    for t in lista:
+        de_hoy |= Q(tv=t, dia=_dia_de(t, hoy))
     return render(
         request,
         "tv/inicio.html",
         {
             "tvs": tvs,
             "total": sum(t["usado"] for t in tvs),
-            "apps": _apps(Uso.objects.filter(dia=hoy)),
+            "apps": _apps(Uso.objects.filter(de_hoy)),
             "sucesos": _sucesos(Evento.objects.all()),
             "edita": request.miembro.rol in EDITAN,
             "seccion": "inicio",
@@ -243,6 +256,190 @@ def detalle(request, pk):
             "sucesos": _sucesos(Evento.objects.filter(tv=tv)),
             "edita": request.miembro.rol in EDITAN,
             "seccion": "inicio",
+        },
+    )
+
+
+# --- Historial ----------------------------------------------------------------------------------
+
+PADRE, NADIE = "*", ""
+# Los del pañuelo o el moño de cada hijo en el TV (Ingreso.COLORES en la app).
+COLORES = (
+    "#3E8EDB",
+    "#35B6C8",
+    "#3FB573",
+    "#F2C230",
+    "#F08A3C",
+    "#E5484D",
+    "#FF6F9F",
+    "#9B6BE0",
+)
+GRIS = "#7C8F9C"
+SEGUIDO = timedelta(minutes=10)
+FIJOS = {PADRE: ("padre", "Padre"), NADIE: ("sin", "Sin identificar")}
+
+
+class Gente:
+    """Las etiquetas de una familia. Un hijo con el mismo nombre en dos TV es una sola."""
+
+    def __init__(self):
+        self.de = {}
+        for p in Persona.objects.order_by("pk"):
+            self.de[p.tv_id, p.ident] = {
+                "clave": f"p:{p.nombre}",
+                "nombre": p.nombre,
+                "color": COLORES[p.color % len(COLORES)],
+            }
+
+    def ver(self, tv, quien):
+        if quien in FIJOS:
+            clave, nombre = FIJOS[quien]
+            return {"clave": clave, "nombre": nombre, "color": GRIS}
+        return self.de.get((tv, quien)) or {"clave": f"p:{quien}", "nombre": quien, "color": GRIS}
+
+    def filtrar(self, clave):
+        """La condición que deja solo lo de una etiqueta; vacía, todo."""
+        for quien, (fija, _) in FIJOS.items():
+            if clave == fija:
+                return Q(quien=quien)
+        if not clave.startswith("p:"):
+            return Q()
+        q = Q(quien=clave[2:])
+        for (tv, quien), p in self.de.items():
+            if p["clave"] == clave:
+                q |= Q(tv=tv, quien=quien)
+            elif quien == clave[2:]:
+                # El identificador de este coincide con el nombre de otro: no es el mismo.
+                q &= ~Q(tv=tv, quien=quien)
+        return q
+
+    def etiquetas(self, tramos):
+        """Las que aparecen en esos ratos: primero los hijos, por su nombre."""
+        r = {}
+        for tv, quien in tramos.order_by().values_list("tv", "quien").distinct():
+            p = self.ver(tv, quien)
+            r[p["clave"]] = p
+        return sorted(r.values(), key=lambda p: (not p["clave"].startswith("p:"), p["nombre"]))
+
+
+def _pedido(request):
+    """El TV y la etiqueta que se eligieron, comunes al historial y al resumen."""
+    tvs = list(Tv.objects.order_by("creado"))
+    tv = next((t for t in tvs if str(t.pk) == request.GET.get("tv")), None)
+    return tvs, tv, request.GET.get("quien", "")[:42], Gente()
+
+
+def _seguidos(tramos, gente):
+    """Junta los cortes breves de una misma app y persona. Del más reciente al más antiguo."""
+    r, ultimo = [], {}
+    for x in tramos:
+        fin, a = x.desde + timedelta(seconds=x.segundos), ultimo.get(x.tv_id)
+        igual = a and (a["app"], a["quien"], a["bloqueo"]) == (x.app, x.quien, x.bloqueo)
+        if igual and x.desde - a["fin"] < SEGUIDO:
+            a["segundos"] += x.segundos
+            a["fin"] = fin
+            continue
+        a = {
+            "app": x.app,
+            "quien": x.quien,
+            "bloqueo": x.bloqueo,
+            "fin": fin,
+            "segundos": x.segundos,
+            "desde": x.desde,
+            "tv": x.tv.nombre,
+            "texto": BLOQUEOS.get(x.app, "Bloqueado") if x.bloqueo else x.nombre,
+            "persona": gente.ver(x.tv_id, x.quien),
+        }
+        ultimo[x.tv_id] = a
+        r.append(a)
+    return sorted(r, key=lambda a: a["desde"], reverse=True)
+
+
+@familiar()
+@require_GET
+def historial(request):
+    tvs, tv, clave, gente = _pedido(request)
+    hoy = timezone.localdate()
+    try:
+        dia = min(hoy, date.fromisoformat(request.GET.get("dia", "")))
+    except ValueError:
+        dia = hoy
+    del_dia = Tramo.objects.filter(dia=dia, **({"tv": tv} if tv else {}))
+    q = del_dia.filter(gente.filtrar(clave)).select_related("tv").order_by("desde")
+    return render(
+        request,
+        "tv/historial.html",
+        {
+            "tvs": tvs,
+            "tv": tv,
+            "quien": clave,
+            "etiquetas": gente.etiquetas(del_dia),
+            "dia": dia,
+            "hoy": hoy,
+            "antes": dia - timedelta(days=1),
+            "despues": dia + timedelta(days=1) if dia < hoy else None,
+            "ratos": _seguidos(q, gente),
+            "total": q.filter(bloqueo=False).aggregate(s=Sum("segundos"))["s"] or 0,
+            "nunca": not Tramo.objects.exists(),
+            "seccion": "historial",
+        },
+    )
+
+
+@familiar()
+@require_GET
+def resumen(request):
+    """Una hoja para imprimir o guardar como PDF desde el navegador. Termina ayer."""
+    tvs, tv, clave, gente = _pedido(request)
+    n = {"31": 31, "90": 90}.get(request.GET.get("dias"), 7)
+    fin = timezone.localdate() - timedelta(days=1)
+    desde = fin - timedelta(days=n - 1)
+    periodo = Tramo.objects.filter(dia__range=(desde, fin), **({"tv": tv} if tv else {}))
+    q = periodo.filter(gente.filtrar(clave))
+    uso = q.filter(bloqueo=False)
+    total = uso.aggregate(s=Sum("segundos"))["s"] or 0
+
+    personas = {}
+    for x in periodo.values("tv", "quien", "bloqueo").annotate(s=Sum("segundos"), n=Count("id")):
+        p = gente.ver(x["tv"], x["quien"])
+        d = personas.setdefault(p["clave"], {**p, "s": 0, "bloqueos": 0})
+        if x["bloqueo"]:
+            d["bloqueos"] += x["n"]
+        else:
+            d["s"] += x["s"]
+    personas = sorted(personas.values(), key=lambda p: -p["s"])
+    todo = sum(p["s"] for p in personas)
+    for p in personas:
+        p["pct"] = 100 * p["s"] // max(1, personas[0]["s"])
+        p["parte"] = round(100 * p["s"] / max(1, todo))
+
+    dias = dict(uso.values_list("dia").annotate(s=Sum("segundos")).order_by())
+    mayor = max(dias.values(), default=1)
+    motivos = q.filter(bloqueo=True).values("app").annotate(n=Count("id")).order_by("-n")
+    return render(
+        request,
+        "tv/resumen.html",
+        {
+            "tvs": tvs,
+            "tv": tv,
+            "quien": clave,
+            "elegida": next((p for p in personas if p["clave"] == clave), None),
+            "etiquetas": gente.etiquetas(periodo),
+            "n": n,
+            "rangos": (7, 31, 90),
+            "desde": desde,
+            "fin": fin,
+            "total": total,
+            "promedio": total // len(dias) if dias else 0,
+            "con_uso": len(dias),
+            "personas": personas,
+            "apps": _apps(uso, 10),
+            "dias": [
+                {"dia": d, "s": dias[d], "pct": 100 * dias[d] // max(1, mayor)}
+                for d in sorted(dias, reverse=True)
+            ],
+            "motivos": [{"texto": BLOQUEOS.get(x["app"], x["app"]), "n": x["n"]} for x in motivos],
+            "seccion": "historial",
         },
     )
 
@@ -408,6 +605,12 @@ def descargar(request):
         "uso": list(Uso.objects.order_by("dia").values("tv", "dia", "app", "nombre", "segundos")),
         "eventos": list(
             Evento.objects.order_by("momento").values("tv", "momento", "tipo", "motivo", "minutos")
+        ),
+        "hijos": list(Persona.objects.values("tv", "ident", "nombre", "color")),
+        "historial": list(
+            Tramo.objects.order_by("desde").values(
+                "tv", "desde", "segundos", "bloqueo", "app", "nombre", "quien"
+            )
         ),
         "registro": list(
             Auditoria.objects.filter(familia=f.pk)

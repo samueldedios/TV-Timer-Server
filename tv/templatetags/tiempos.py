@@ -11,6 +11,17 @@ def hay_correo():
     return settings.CON_CORREO
 
 
+@register.simple_tag(takes_context=True)
+def con(context, **cambios):
+    """La consulta de esta página con unos valores cambiados; None quita uno."""
+    q = context["request"].GET.copy()
+    for k, v in cambios.items():
+        q.pop(k, None)
+        if v is not None:
+            q[k] = str(v)
+    return q.urlencode()
+
+
 @register.filter
 def dura(segundos):
     """5700 → «1 h 35 min»"""

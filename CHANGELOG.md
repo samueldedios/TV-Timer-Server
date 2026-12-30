@@ -1,5 +1,14 @@
 # Cambios
 
+## En desarrollo
+
+Para actualizar: `git pull && docker compose up -d --build`. La base de datos se adapta sola al iniciar.
+
+- **Historial por hijo.** Todos los ratos y los bloqueos en una lista, cada uno con la etiqueta de quien inició, y filtros por hijo, por padre y por TV. Se ve aunque el TV esté apagado. Necesita la versión de TV Timer posterior a la 3.49; con las anteriores todo sigue igual.
+- **Resumen para imprimir o guardar en PDF,** de 7, 31 o 90 días, de todos o de uno solo. Compara cuánto vio cada hijo.
+- El TV envía el nombre de cada hijo y la app que se vio, sin títulos, canales ni imágenes. Los datos llevan la misma seguridad por filas, se borran con el mismo plazo y salen en «Descargar mis datos».
+- **Corregido:** entre las 00:00 y las 4:00, el uso de hoy salía en cero, porque el día del TV aún era el anterior.
+
 ## 1.2.1 (2026-12-29)
 
 Revisada con el código de TV Timer 3.47.10. Para actualizar: `git pull && docker compose up -d --build`.
