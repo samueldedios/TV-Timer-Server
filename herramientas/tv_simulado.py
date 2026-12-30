@@ -23,6 +23,9 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+# La versión de TV Timer que se imita
+VERSION = "3.47.10"
+
 APPS = [
     ("com.google.android.youtube.tv", "YouTube"),
     ("com.netflix.ninja", "Netflix"),
@@ -64,7 +67,7 @@ class TvSimulado:
     def pedir(self):
         r = self.enviar(
             "/v1/vinculos",
-            {"clave": self.publica(), "modelo": self.modelo, "version": "3.37"},
+            {"clave": self.publica(), "modelo": self.modelo, "version": VERSION},
             False,
         )
         self.id = r["id"]
@@ -87,7 +90,7 @@ def resumen(dia, minutos, limite=120, bloqueo="ninguno", eventos=()):
         "esquema": 1,
         "id": str(uuid.uuid4()),
         "enviado": int(time.time()),
-        "version": "3.37",
+        "version": VERSION,
         "dia": str(dia),
         "app_actual": APPS[0][0],
         "bloqueo": bloqueo,

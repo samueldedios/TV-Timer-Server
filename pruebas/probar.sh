@@ -24,6 +24,10 @@ docker compose cp web:/data/caddy/pki/authorities/local/root.crt raiz.crt >up.lo
 CODIGO_REGISTRO=$(sed -n 's/^CODIGO_REGISTRO=//p' .env)
 export CODIGO_REGISTRO PANEL=https://localhost:18443 RAIZ=$dir/raiz.crt
 "${PYTHON:-python3}" pruebas/prueba_panel.py
+for m in propio publico proxy no; do
+    docker compose exec -T web caddy validate --config "/etc/caddy/$m.caddy" --adapter caddyfile >up.log 2>&1 || { cat up.log; exit 1; }
+done
+echo "Los cuatro modos de entrada tienen una configuración válida"
 
 echo "Copias"
 docker compose exec -T copias copias hacer

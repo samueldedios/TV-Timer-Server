@@ -20,6 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -207,6 +208,46 @@ b.ver(f"/tv/{tb.id}")
 ok("<script>alert" not in b.txt and "&lt;script&gt;" in b.txt, "el modelo que dice el TV se escapa")
 a.ver(f"/tv/{ta.id}?dias=31")
 ok(a.codigo == 200 and "Promedio de 1 h 17 min" in a.txt, "detalle de 31 días con su promedio")
+
+for motivo in "ninguno manual ciclo dormir total_tv app permiso".split():
+    sucesos = [
+        {**ev, "id": str(uuid.uuid4()), "tipo": t, "motivo": motivo, "minutos": m}
+        for t, m in (("bloqueo", 0), ("libre", 0), ("extra", -1))
+    ]
+    r = resumen(hoy, [55, 40, 0], bloqueo=motivo, eventos=sucesos)
+    r["apps"][0] |= {"nombre": "Pequeños Niños – Canción", "limite_s": 3600, "pausas": 3}
+    r["ciclo"] = {"activo": True, "usado_s": 60, "restante_s": 10800}
+    ok(ta.informar(r)["ok"], f"acepta el resumen de la app con el motivo «{motivo}»")
+ok("Pequeños Niños – Canción" in a.ver("/").txt, "y muestra los nombres con tildes")
+
+print("Conexión")
+for ruta in ("/", "/v1/vinculos", "/raiz.crt"):
+    x._pedir(ruta, cab={"Host": "192.168.1.99"})
+    ok(
+        x.codigo == 421 and "responde en localhost" in x.txt,
+        f"con otra dirección, {ruta} dice cuál es la correcta",
+    )
+v = en_panel(
+    "import json, time; from unittest.mock import patch\n"
+    "from django.test import RequestFactory; from tv.api import pedir\n"
+    f"d = json.dumps({{'clave': '{ta.publica()}', 'modelo': 'x', 'version': '3.47.10'}})\n"
+    "t = time.time() // 600 * 600 + 1\n"
+    "def p(s):\n"
+    "  with patch('time.time', lambda: t + s):\n"
+    "    r = RequestFactory().post('/v1/vinculos', d, 'application/json', REMOTE_ADDR='192.0.2.9')\n"
+    "    return pedir(r).status_code\n"
+    "print([p(0) for _ in range(11)][-2:], p(601))"
+)
+ok(v == "[200, 429] 200", "tras 10 códigos hay que esperar, y bastan 10 minutos")
+# Varias páginas a la vez, para que el panel guarde más de una conexión con la base
+with ThreadPoolExecutor(8) as grupo:
+    list(grupo.map(lambda _: urllib.request.urlopen(BASE + "/salud", timeout=20).read(), range(40)))
+subprocess.run(["docker", "compose", "restart", "-t", "5", "bd"], check=True, capture_output=True)
+subprocess.run(["docker", "compose", "up", "-d", "--wait", "bd"], check=True, capture_output=True)
+ok(
+    not any(rechaza(lambda: ta.informar(resumen(hoy, [55, 40, 0])), 500) for _ in range(8)),
+    "si la base se reinicia, el TV sigue enviando sin errores",
+)
 
 print("Una familia contra otra")
 ok(b.ver(f"/tv/{ta.id}").codigo == 404, "Pedro no abre el TV de Carmen")
