@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Agregar un TV{% endblock %}
 {% block content %}<div class="angosto">
-<h1>Escribe el código que ves en el TV</h1><p class="suave">En el TV abre TV Timer, entra a <b>Control web</b> y elige <b>Vincular con el panel</b>. Necesitas TV Timer 3.37 o una versión más nueva.</p>
+<h1>Escribe el código que ves en el TV</h1><p class="suave">En el TV abre TV Timer, entra a <b>Control web</b> y, en <b>Conexiones</b>, elige <b>Vincular con el panel</b>. Necesitas TV Timer 3.37 o una versión más nueva.</p>
 <form method="post" class="formulario">{% csrf_token %}
 <div class="campo"><label for="codigo">Código de 8 letras</label><input id="codigo" class="codigo" name="codigo" value="{{ form.codigo.value|default:'' }}" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus{% if form.codigo.errors %} aria-invalid="true" aria-describedby="mal"{% endif %}></div>
 {% for e in form.codigo.errors %}<p class="mal" id="mal" role="alert">{{ e }}</p>{% endfor %}

@@ -18,15 +18,21 @@ if (vivo) {
 for (const f of document.querySelectorAll("form[data-confirmar]"))
   f.addEventListener("submit", (e) => { if (!confirm(f.dataset.confirmar)) e.preventDefault(); });
 
+// Quien apunta la cámara al QR sin haber entrado pasa antes por el ingreso, que pierde lo que va
+// tras «#»: el código espera en esta pestaña hasta llegar a «Agregar TV».
 const codigo = document.getElementById("codigo");
+const delQr = /^#[A-Za-z]{8}$/.test(location.hash) && location.hash;
+if (delQr && !codigo) sessionStorage.setItem("codigo", delQr);
 if (codigo) {
   const poner = (t) => {
     const v = t.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 8);
     codigo.value = v.length > 4 ? v.slice(0, 4) + "-" + v.slice(4) : v;
   };
   codigo.addEventListener("input", () => poner(codigo.value));
-  if (location.hash.length === 9) {
-    poner(location.hash);
+  const traido = delQr || sessionStorage.getItem("codigo");
+  sessionStorage.removeItem("codigo");
+  if (traido) {
+    if (!codigo.value) poner(traido);
     history.replaceState(null, "", location.pathname);
   }
 }

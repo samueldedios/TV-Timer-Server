@@ -104,7 +104,8 @@ def comprobar(request, clave, ident, ms, firma):
 
 @ruta_api
 def pedir(request):
-    if excedido(f"vinculo:{ip(request)}", 10, 3600):
+    # El TV dice «espera unos minutos»: con una ventana de una hora, ese aviso no se cumplía.
+    if excedido(f"vinculo:{ip(request)}", 10, 60 * settings.VINCULO_MINUTOS):
         raise Rechazo(429, "espera")
     m = PedirVinculo.model_validate_json(request.body)
     try:
