@@ -96,7 +96,10 @@ DATABASES = {
         # El panel entra con un rol sin propiedad sobre las tablas; solo «migrar» usa el dueño.
         "USER": env("BD_USUARIO", "panel_app"),
         "PASSWORD": env("BD_CLAVE"),
-        "OPTIONS": {"pool": {"min_size": 1, "max_size": 10, "timeout": 10}},
+        # Cada hilo guarda su conexión y la comprueba antes de usarla: si la base se reinicia, la
+        # cambia sola. Con el grupo de psycopg, el TV recibía un error por cada conexión cortada.
+        "CONN_MAX_AGE": 600,
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

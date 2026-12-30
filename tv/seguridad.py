@@ -33,7 +33,7 @@ def alcance(familia=None, tv=None, operador=False):
     """Abre una transacción y dice a PostgreSQL qué filas puede ver.
 
     Los valores duran solo esa transacción (SET LOCAL), así que no pasan a la siguiente petición
-    cuando la conexión vuelve al grupo. Fuera de aquí, las tablas con datos de TV devuelven cero
+    que use la misma conexión. Fuera de aquí, las tablas con datos de TV devuelven cero
     filas. No se debe anidar: cada llamada reemplaza a la anterior.
     """
     with transaction.atomic():
