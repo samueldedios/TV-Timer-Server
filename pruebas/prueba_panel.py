@@ -21,8 +21,9 @@ import urllib.parse
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -183,7 +184,8 @@ ok('data-huella="/raiz.crt"' in a.txt, "la página muestra la huella del certifi
 ok(rechaza(lambda: tc.confirmar(10 + (n - 9) % 90), 409), "con otro número no se vincula")
 
 print("Uso")
-hoy = date.today()
+# El día del panel, no el de este equipo: con otra zona horaria, a cierta hora no coinciden.
+hoy = datetime.now(ZoneInfo(os.environ.get("ZONA", "America/Lima"))).date()
 ev = {
     "id": str(uuid.uuid4()),
     "t": int(time.time()),

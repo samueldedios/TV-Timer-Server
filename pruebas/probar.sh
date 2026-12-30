@@ -22,7 +22,8 @@ sed -i 's/^PUERTO_HTTP=.*/PUERTO_HTTP=18080/; s/^PUERTO_HTTPS=.*/PUERTO_HTTPS=18
 docker compose up -d --wait --quiet-pull bd panel web copias >up.log 2>&1 || { cat up.log; docker compose ps -a; exit 1; }
 docker compose cp web:/data/caddy/pki/authorities/local/root.crt raiz.crt >up.log 2>&1 || { cat up.log; docker compose ps -a; exit 1; }
 CODIGO_REGISTRO=$(sed -n 's/^CODIGO_REGISTRO=//p' .env)
-export CODIGO_REGISTRO PANEL=https://localhost:18443 RAIZ=$dir/raiz.crt
+ZONA=$(sed -n 's/^ZONA=//p' .env)
+export ZONA CODIGO_REGISTRO PANEL=https://localhost:18443 RAIZ=$dir/raiz.crt
 "${PYTHON:-python3}" pruebas/prueba_panel.py
 for m in propio publico proxy no; do
     docker compose exec -T web caddy validate --config "/etc/caddy/$m.caddy" --adapter caddyfile >up.log 2>&1 || { cat up.log; exit 1; }
